@@ -1,0 +1,4421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#050810" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Cosmos Lab — Interactive Astrophysics Simulator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23050810' stroke='%23f5b041' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23010205' stroke='%2356ccf2' stroke-width='1.5'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='3.2' fill='none' stroke='%23f5b041' stroke-width='1.8' transform='rotate(-16 16 16)'/%3E%3C/svg%3E" />
+<meta name="description" content="Explore black holes, pulsars, gravitational waves, planetary orbits, supernovae, and quasars in an interactive astrophysics learning simulator." />
+<style>
+  :root {
+    --bg: #050810;
+    --bg-elev: rgba(11, 16, 28, 0.86);
+    --bg-panel: rgba(10, 15, 27, 0.92);
+    --bg-control: rgba(255, 255, 255, 0.055);
+    --bg-control-hover: rgba(255, 255, 255, 0.105);
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #ecf1f8;
+    --text-dim: #9aa8be;
+    --text-muted: #6c7c94;
+    --accent-gold: #f5b041;
+    --accent-cyan: #56ccf2;
+    --accent-teal: #4fd1c5;
+    --accent-rose: #fb7185;
+    --accent-ok: #34d399;
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --radius: 10px;
+    --radius-sm: 7px;
+  }
+
+  * { box-sizing: border-box; }
+  html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #050810;
+    background: var(--bg);
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    background: #050810;
+    background: var(--bg);
+    color: #ecf1f8;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    touch-action: manipulation;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: 52px 1fr;
+    grid-template-columns: 1fr 340px;
+    width: 100%;
+    min-height: 480px;
+    height: 100%;
+    height: 100vh;
+    height: 100dvh;
+    position: relative;
+    background: #050810;
+  }
+
+  .app.panel-collapsed {
+    grid-template-columns: 1fr 0px;
+  }
+
+  /* ── Top Navigation Bar ── */
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: rgba(6, 10, 19, 0.94);
+    border-bottom: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    z-index: 30;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 4px;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #101829 0%, #05070e 55%, #f5b041 72%, rgba(245,176,65,0) 100%);
+    border: 1px solid rgba(245, 176, 65, 0.55);
+    position: relative;
+    flex-shrink: 0;
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(245,176,65,0.9), rgba(255,245,220,0.95), rgba(86,204,242,0.8), transparent);
+    transform: translateY(-50%) rotate(-14deg);
+  }
+
+  .scenario-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+  }
+  .scenario-strip::-webkit-scrollbar { display: none; }
+
+  .scenario-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .scenario-btn:hover {
+    background: var(--bg-control);
+    color: var(--text);
+  }
+  .scenario-btn.active {
+    background: rgba(245, 176, 65, 0.14);
+    border-color: rgba(245, 176, 65, 0.42);
+    color: #fff6e6;
+  }
+  .scenario-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .mode-btn {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mode-btn.active {
+    background: rgba(86, 204, 242, 0.2);
+    color: #eaf8ff;
+    box-shadow: inset 0 0 0 1px rgba(86, 204, 242, 0.45);
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-control);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover {
+    background: var(--bg-control-hover);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .icon-btn.active {
+    color: var(--accent-gold);
+    border-color: rgba(245, 176, 65, 0.45);
+    background: rgba(245, 176, 65, 0.12);
+  }
+
+  /* ── Main Viewport ── */
+  .viewport {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  #simCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* Corner HUD badges */
+  .hud-top-left {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: min(360px, calc(100% - 28px));
+    z-index: 10;
+  }
+  .scene-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+    line-height: 1.2;
+  }
+  .scene-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  .hud-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .hud-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(7, 11, 20, 0.72);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-chip strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Interactive Mode Floating Tool Dock */
+  .tool-dock {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(8, 13, 24, 0.86);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+    z-index: 15;
+    max-width: calc(100% - 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tool-dock::-webkit-scrollbar { display: none; }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .tool-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+  }
+  .tool-btn.active {
+    background: rgba(86, 204, 242, 0.16);
+    border-color: rgba(86, 204, 242, 0.5);
+    color: #eefaff;
+  }
+  .tool-btn.action {
+    background: rgba(245, 176, 65, 0.14);
+    border-color: rgba(245, 176, 65, 0.35);
+    color: #ffefd0;
+  }
+  .tool-btn.action:hover {
+    background: rgba(245, 176, 65, 0.24);
+  }
+  .tool-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  /* Helper hint pill above dock */
+  .dock-hint {
+    position: absolute;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(6, 10, 18, 0.78);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11.5px;
+    pointer-events: none;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+    z-index: 12;
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Compact time bar bottom-left (Explore mode or quick speed) */
+  .time-controls {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(7, 11, 20, 0.78);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    z-index: 14;
+  }
+  .speed-btn {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .speed-btn:hover { background: var(--bg-control); color: var(--text); }
+  .speed-btn.active {
+    background: rgba(245, 176, 65, 0.2);
+    color: var(--accent-gold);
+  }
+
+  /* Zoom cluster bottom-left */
+  .zoom-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 12;
+  }
+  .zoom-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: rgba(7, 11, 20, 0.78);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+    backdrop-filter: blur(8px);
+  }
+  .zoom-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+  /* Toast notifications */
+  .toast-stack {
+    position: absolute;
+    top: 58px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 40;
+    pointer-events: none;
+    max-width: 280px;
+  }
+  .toast {
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: rgba(11, 18, 32, 0.94);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #e6fff5;
+    font-size: 12px;
+    box-shadow: var(--shadow);
+    animation: toastIn 0.25s ease, toastOut 0.35s ease 3.2s forwards;
+  }
+  .toast.info {
+    border-color: rgba(86, 204, 242, 0.45);
+    color: #eaf8ff;
+  }
+  .toast.warn {
+    border-color: rgba(251, 113, 133, 0.5);
+    color: #ffeaf0;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(12px); }
+  }
+
+  /* ── Right Side Inspector Lab ── */
+  .lab-panel {
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    z-index: 25;
+  }
+  .app.panel-collapsed .lab-panel {
+    border-left: none;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .panel-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-tab {
+    padding: 11px 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .panel-tab:hover { color: var(--text); }
+  .panel-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent-gold);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.16) transparent;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .section:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .section-title {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .control-val {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--accent-gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--accent-gold);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 11.5px;
+    transition: all 0.14s;
+    text-align: left;
+  }
+  .toggle-item:hover { background: var(--bg-control-hover); color: var(--text); }
+  .toggle-item.on {
+    border-color: rgba(86, 204, 242, 0.45);
+    background: rgba(86, 204, 242, 0.12);
+    color: var(--text);
+  }
+  .toggle-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+  }
+  .toggle-item.on .toggle-dot {
+    background: var(--accent-cyan);
+    box-shadow: 0 0 6px var(--accent-cyan);
+  }
+
+  .action-btn {
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-control);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .action-btn:hover { background: var(--bg-control-hover); }
+  .action-btn.primary {
+    background: rgba(245, 176, 65, 0.18);
+    border-color: rgba(245, 176, 65, 0.5);
+    color: #fff3da;
+  }
+  .action-btn.primary:hover { background: rgba(245, 176, 65, 0.28); }
+  .action-btn.danger {
+    background: rgba(251, 113, 133, 0.15);
+    border-color: rgba(251, 113, 133, 0.42);
+    color: #ffe8ed;
+  }
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  /* Telemetry Metrics */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .metric {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.032);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    min-width: 0;
+  }
+  .metric-k {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metric-v {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metric-u {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .osc-wrap {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: #04070e;
+    padding: 7px 8px 5px;
+  }
+  .osc-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+  }
+  #oscCanvas {
+    display: block;
+    width: 100%;
+    height: 92px;
+  }
+
+  /* Dual Relativistic Clocks */
+  .clock-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .clock-box {
+    padding: 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    text-align: center;
+  }
+  .clock-label { font-size: 10.5px; color: var(--text-muted); }
+  .clock-time {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+
+  /* Equation Box */
+  .eq-box {
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    background: rgba(86, 204, 242, 0.06);
+    border: 1px solid rgba(86, 204, 242, 0.22);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #dff4ff;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .eq-sub {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+
+  /* Learn & Challenges */
+  .learn-prose {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #cfd9e7;
+    user-select: text;
+  }
+
+  .quest-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .quest-item.done {
+    border-color: rgba(52, 211, 153, 0.4);
+    background: rgba(52, 211, 153, 0.08);
+    color: #e2fff3;
+  }
+  .quest-check {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  .quest-item.done .quest-check {
+    background: var(--accent-ok);
+    border-color: var(--accent-ok);
+    color: #032216;
+    font-weight: 700;
+  }
+
+  .quiz-box {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+  }
+  .quiz-q {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .quiz-opt {
+    padding: 6px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-dim);
+    text-align: left;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .quiz-opt:hover:not(:disabled) {
+    background: var(--bg-control-hover);
+    color: var(--text);
+  }
+  .quiz-opt.correct {
+    border-color: rgba(52, 211, 153, 0.65);
+    background: rgba(52, 211, 153, 0.14);
+    color: #dcfff0;
+  }
+  .quiz-opt.wrong {
+    border-color: rgba(251, 113, 133, 0.6);
+    background: rgba(251, 113, 133, 0.12);
+    color: #ffe5ec;
+  }
+  .quiz-exp {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin: 2px 0 0;
+    line-height: 1.45;
+  }
+
+  /* Mobile Sheet Handle (hidden on desktop) */
+  .sheet-handle {
+    display: none;
+  }
+
+  /* Touch-friendly range slider thumbs */
+  @media (pointer: coarse) {
+    input[type="range"] {
+      height: 6px;
+      margin: 6px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 22px;
+      height: 22px;
+      border-width: 2.5px;
+    }
+    .panel-tab { padding: 13px 8px; font-size: 12.5px; }
+    .toggle-item { padding: 10px 11px; font-size: 12px; }
+    .action-btn { padding: 10px 13px; font-size: 12.5px; }
+  }
+
+  /* Mobile Phone Layout (2-row header + flex viewport + bottom sheet inspector) */
+  @media (max-width: 860px) {
+    .app,
+    .app.panel-collapsed {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 480px;
+      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 12px 8px;
+      padding-top: calc(8px + env(safe-area-inset-top, 0px));
+      flex-shrink: 0;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: #070b14;
+    }
+    .topbar-row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .brand {
+      font-size: 13px;
+      margin-right: 0;
+    }
+    .brand-name { display: inline; font-size: 13px; }
+    .top-actions {
+      margin-left: auto;
+      gap: 6px;
+    }
+    .mode-btn { padding: 5px 10px; font-size: 11.5px; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 9px; }
+
+    .scenario-strip {
+      width: 100%;
+      gap: 6px;
+      padding: 2px 0 1px;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+    }
+    .scenario-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.11);
+      scroll-snap-align: start;
+      flex-shrink: 0;
+    }
+
+    .viewport {
+      flex: 1 1 0%;
+      width: 100%;
+      min-height: 280px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Disable stacked blur layers on mobile WebViews to prevent compositor blanking */
+    .hud-chip,
+    .tool-dock,
+    .dock-hint,
+    .time-controls,
+    .zoom-btn {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    /* Compact viewport HUD so the simulation stays unobstructed */
+    .hud-top-left {
+      top: 10px;
+      left: 10px;
+      gap: 4px;
+      max-width: 56%;
+    }
+    .scene-title { font-size: 15px; }
+    .scene-sub { display: none; }
+    .hud-chip-row { gap: 4px; margin-top: 1px; }
+    .hud-chip { padding: 2px 7px; font-size: 10.5px; background: rgba(7, 11, 20, 0.88); }
+
+    .time-controls {
+      top: 10px;
+      right: 10px;
+      bottom: auto;
+      padding: 3px;
+      gap: 2px;
+      border-radius: 9px;
+      background: rgba(7, 11, 20, 0.88);
+    }
+    .speed-btn {
+      padding: 6px 7px;
+      font-size: 11px;
+      min-width: 28px;
+    }
+    .speed-btn[data-speed="0.25"] { display: none; }
+
+    /* Bottom center thumb dock with safe area */
+    .tool-dock {
+      bottom: 10px;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: 10px;
+      right: 10px;
+      transform: none;
+      width: auto;
+      max-width: none;
+      padding: 5px;
+      border-radius: 13px;
+      background: rgba(8, 13, 24, 0.94);
+      -webkit-overflow-scrolling: touch;
+      gap: 4px;
+    }
+    .tool-btn {
+      padding: 9px 12px;
+      font-size: 12px;
+      min-height: 38px;
+    }
+    .dock-hint {
+      bottom: 66px;
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      right: 54px;
+      transform: none;
+      text-align: center;
+      font-size: 10.5px;
+      line-height: 1.28;
+      white-space: normal;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(6, 10, 18, 0.9);
+    }
+
+    /* Show compact single Reset View button on mobile */
+    .zoom-controls {
+      display: flex;
+      bottom: 66px;
+      bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+      left: auto;
+      right: 10px;
+    }
+    .zoom-controls #btnZoomIn,
+    .zoom-controls #btnZoomOut {
+      display: none;
+    }
+    .zoom-btn {
+      width: 34px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: rgba(7, 11, 20, 0.9);
+    }
+
+    .toast-stack {
+      top: 52px;
+      right: 10px;
+      left: 10px;
+      max-width: none;
+      align-items: center;
+    }
+    .toast {
+      text-align: center;
+      max-width: 92%;
+    }
+
+    /* Slide-up Bottom Sheet Inspector */
+    .lab-panel {
+      position: fixed;
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 48%;
+      max-height: 415px;
+      height: min(48vh, 415px);
+      height: min(48dvh, 415px);
+      border-left: none;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 18px 18px 0 0;
+      background: #0a101d;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      transform: translateY(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s;
+      box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.72);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      z-index: 35;
+    }
+    .app.panel-collapsed .lab-panel {
+      transform: translateY(105%);
+    }
+    .sheet-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 4px;
+      cursor: grab;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+    .sheet-handle::before {
+      content: "";
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .panel-body {
+      padding: 12px 14px 18px;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+  }
+
+  /* Extra-narrow phones (< 390px) */
+  @media (max-width: 390px) {
+    .brand-name { display: none; }
+    .mode-btn { padding: 5px 8px; font-size: 11px; }
+    .scene-title { font-size: 14px; }
+    .metric-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  }
+  @media (min-width: 861px) {
+    .topbar-row1 { display: contents; }
+    .brand { order: 1; }
+    .scenario-strip { order: 2; }
+    .top-actions { order: 3; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row1">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Cosmos Lab</span>
+      </div>
+
+      <div class="top-actions">
+        <div class="mode-switch" role="group" aria-label="Simulation mode">
+          <button class="mode-btn" id="btnExplore" data-mode="explore">Explore</button>
+          <button class="mode-btn active" id="btnInteractive" data-mode="interactive">Interactive</button>
+        </div>
+        <button class="icon-btn" id="btnAudio" title="Toggle Physics Audio (M)" aria-label="Toggle Physics Audio">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="audioIcon">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button class="icon-btn active" id="btnPanel" title="Toggle Lab Inspector" aria-label="Toggle Lab Inspector">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="15" y1="3" x2="15" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="scenario-strip" aria-label="Astrophysics simulations" id="scenarioStrip">
+      <button class="scenario-btn active" data-scene="blackhole">
+        <span class="scenario-dot" style="background:#f5b041"></span>Black Hole
+      </button>
+      <button class="scenario-btn" data-scene="pulsar">
+        <span class="scenario-dot" style="background:#56ccf2"></span>Pulsar
+      </button>
+      <button class="scenario-btn" data-scene="binary">
+        <span class="scenario-dot" style="background:#fb7185"></span>GW Merger
+      </button>
+      <button class="scenario-btn" data-scene="orbit">
+        <span class="scenario-dot" style="background:#34d399"></span>Orbit Lab
+      </button>
+      <button class="scenario-btn" data-scene="supernova">
+        <span class="scenario-dot" style="background:#ff8a4c"></span>Supernova
+      </button>
+      <button class="scenario-btn" data-scene="quasar">
+        <span class="scenario-dot" style="background:#7dd3fc"></span>Quasar / AGN
+      </button>
+    </nav>
+  </header>
+
+  <!-- Canvas Viewport -->
+  <main class="viewport" id="viewport">
+    <canvas id="simCanvas"></canvas>
+
+    <div class="hud-top-left" id="hudTopLeft">
+      <h1 class="scene-title" id="sceneTitle">Kerr Black Hole</h1>
+      <p class="scene-sub" id="sceneSub">Relativistic accretion, gravitational lensing &amp; event horizon sandbox</p>
+      <div class="hud-chip-row" id="hudChips"></div>
+    </div>
+
+    <div class="time-controls" role="group" aria-label="Time speed">
+      <button class="speed-btn" id="btnPause" title="Pause / Resume (Space)">II</button>
+      <button class="speed-btn" data-speed="0.25">0.25×</button>
+      <button class="speed-btn active" data-speed="1">1×</button>
+      <button class="speed-btn" data-speed="2.5">2.5×</button>
+      <button class="speed-btn" id="btnReset" title="Reset Simulation (R)">↺</button>
+    </div>
+
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="btnZoomIn" title="Zoom in">+</button>
+      <button class="zoom-btn" id="btnZoomOut" title="Zoom out">−</button>
+      <button class="zoom-btn" id="btnZoomReset" title="Reset view" style="font-size:12px">◎</button>
+    </div>
+
+    <div class="dock-hint" id="dockHint">Drag on space to launch a probe or star around the black hole</div>
+    <div class="tool-dock" id="toolDock"></div>
+
+    <div class="toast-stack" id="toastStack"></div>
+  </main>
+
+  <!-- Right Lab Inspector / Mobile Bottom Sheet -->
+  <aside class="lab-panel" id="labPanel" aria-label="Astrophysics Lab Inspector">
+    <div class="sheet-handle" id="sheetHandle" role="button" tabindex="0" aria-label="Close inspector"></div>
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-tab="controls">Controls</button>
+      <button class="panel-tab" data-tab="telemetry">Telemetry</button>
+      <button class="panel-tab" data-tab="learn">Learn</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ════════════════════════════════════════════════════════════════
+     1. UTILITIES & CONSTANTS
+  ════════════════════════════════════════════════════════════════ */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const fmtSci = (n, digits = 2) => {
+    if (!Number.isFinite(n)) return '∞';
+    if (n === 0) return '0';
+    const abs = Math.abs(n);
+    if (abs >= 0.01 && abs < 1e4) return n.toFixed(abs >= 100 ? 1 : digits);
+    const e = Math.floor(Math.log10(abs));
+    return `${(n / Math.pow(10, e)).toFixed(digits)}×10^${e}`;
+  };
+  const fmtNum = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '—';
+
+  // Physical constants (display / real-unit formulas)
+  const C_LIGHT = 299792.458; // km/s
+  const G_MSUN_KM = 1.476625; // GM_sun / c^2 in km
+
+  // Kerr prograde ISCO radius in units of r_g = GM/c^2 (Bardeen-Press-Teukolsky 1972)
+  function kerrISCO(a) {
+    a = clamp(a, 0, 0.998);
+    const cbrt = Math.cbrt;
+    const z1 = 1 + cbrt(1 - a * a) * (cbrt(1 + a) + cbrt(1 - a));
+    const z2 = Math.sqrt(3 * a * a + z1 * z1);
+    return 3 + z2 - Math.sqrt((3 - z1) * (3 + z1 + 2 * z2));
+  }
+  function kerrPhotonPrograde(a) {
+    a = clamp(a, 0, 0.998);
+    return 2 * (1 + Math.cos((2 / 3) * Math.acos(-a)));
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     2. WEB AUDIO SYNTHESIZER (Pulsar clicks, GW chirp, flares)
+  ════════════════════════════════════════════════════════════════ */
+  const Sound = {
+    ctx: null,
+    enabled: false,
+    master: null,
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.22;
+      this.master.connect(this.ctx.destination);
+    },
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.enabled) {
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        this.ping(520, 0.08, 'sine', 0.18);
+      }
+      return this.enabled;
+    },
+    ping(freq = 440, dur = 0.08, type = 'sine', vol = 0.2) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    },
+    pulsarTick(freqHz, intensity = 1) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      // Realistic radio-telescope inspired filtered click + soft thump
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const base = clamp(90 + freqHz * 1.4, 90, 620);
+      osc.type = freqHz > 20 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(base * 2.1, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.55, now + clamp(0.06 / Math.sqrt(Math.max(0.5, freqHz)), 0.015, 0.075));
+      const v = clamp(0.18 * intensity, 0.04, 0.25);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(v, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    },
+    gwChirp() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(55, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 1.05);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 1.45);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.98);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 1.55);
+    },
+    shockBoom() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const bufSize = this.ctx.sampleRate * 1.1;
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.28));
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(75, now + 1.0);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      src.start(now);
+    },
+    swallow() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.35);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    }
+  };
+
+  /* ════════════════════════════════════════════════════════════════
+     3. GLOBAL APP STATE & PERSISTENT STARFIELD
+  ════════════════════════════════════════════════════════════════ */
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  const viewport = document.getElementById('viewport');
+  const appRoot = document.getElementById('appRoot');
+  const panelBody = document.getElementById('panelBody');
+  const toolDock = document.getElementById('toolDock');
+  const dockHint = document.getElementById('dockHint');
+  const hudChips = document.getElementById('hudChips');
+  const sceneTitle = document.getElementById('sceneTitle');
+  const sceneSub = document.getElementById('sceneSub');
+  const toastStack = document.getElementById('toastStack');
+
+  const state = {
+    scene: 'blackhole',
+    mode: 'interactive', // 'explore' | 'interactive'
+    tab: 'controls',     // 'controls' | 'telemetry' | 'learn'
+    paused: false,
+    speed: 1,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    time: 0,
+    activeTool: 'probe',
+    width: 800,
+    height: 600,
+    dpr: 1,
+    completedQuests: new Set(),
+    quizAnswers: {},
+    pointer: { down: false, sx: 0, sy: 0, cx: 0, cy: 0, button: 0, shift: false },
+    draggingObj: null,
+  };
+
+  function toast(msg, kind = 'ok') {
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.textContent = msg;
+    toastStack.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+  }
+
+  function haptic(pattern = 14) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  function completeQuest(id, label) {
+    if (state.completedQuests.has(id)) return;
+    state.completedQuests.add(id);
+    toast(`Challenge complete: ${label}`, 'ok');
+    haptic([12, 30, 18]);
+    Sound.ping(660, 0.14, 'triangle', 0.22);
+    setTimeout(() => Sound.ping(880, 0.2, 'triangle', 0.18), 110);
+    if (state.tab === 'learn') renderPanel();
+  }
+
+  // Rich spectral starfield
+  const STARS = [];
+  (function buildStars() {
+    const palette = [
+      '#cfe2ff', '#d8e8ff', '#ffffff', '#f5f2ea', '#fff4dc', '#ffe2b8', '#b7d5ff', '#ffd2a6'
+    ];
+    for (let i = 0; i < 340; i++) {
+      const layer = Math.random() < 0.72 ? 0 : (Math.random() < 0.8 ? 1 : 2);
+      STARS.push({
+        u: Math.random() * 2 - 1, // normalized -1..1
+        v: Math.random() * 2 - 1,
+        r: layer === 0 ? Math.random() * 0.9 + 0.35 : layer === 1 ? Math.random() * 1.1 + 0.9 : Math.random() * 1.2 + 1.5,
+        a: layer === 0 ? Math.random() * 0.45 + 0.25 : Math.random() * 0.45 + 0.5,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        tw: Math.random() * Math.PI * 2,
+        twSpeed: 0.6 + Math.random() * 1.8,
+        layer,
+      });
+    }
+  })();
+
+  function drawBackground(cx, cy, lensStrength = 0, lensRs = 0) {
+    const w = state.width, h = state.height;
+    // Deep cosmic gradient with delicate Milky Way glow band
+    const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(w, h) * 0.68);
+    bgGrad.addColorStop(0, '#0a1224');
+    bgGrad.addColorStop(0.45, '#060a15');
+    bgGrad.addColorStop(1, '#03050a');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle galactic dust lane (neutral slate-blue & warm dust, never neon purple)
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.rotate(-0.38);
+    const band = ctx.createLinearGradient(0, -h * 0.35, 0, h * 0.35);
+    band.addColorStop(0, 'rgba(30, 52, 84, 0)');
+    band.addColorStop(0.42, 'rgba(42, 68, 102, 0.08)');
+    band.addColorStop(0.5, 'rgba(130, 118, 98, 0.055)');
+    band.addColorStop(0.58, 'rgba(35, 58, 92, 0.07)');
+    band.addColorStop(1, 'rgba(30, 52, 84, 0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(-w, -h * 0.35, w * 2, h * 0.7);
+    ctx.restore();
+
+    const scale = Math.max(w, h) * 0.62;
+    const t = state.time;
+
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      let x = w * 0.5 + s.u * scale + state.panX * 0.06 * (s.layer + 1);
+      let y = h * 0.5 + s.v * scale + state.panY * 0.06 * (s.layer + 1);
+
+      // Wrap nicely
+      x = ((x % w) + w) % w;
+      y = ((y % h) + h) % h;
+
+      let alpha = s.a * (0.82 + 0.18 * Math.sin(t * s.twSpeed + s.tw));
+      let radius = s.r;
+
+      // Authentic Einstein gravitational lensing deflection around compact object
+      if (lensStrength > 0 && lensRs > 0) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < lensRs * 0.96) continue; // occluded by event horizon shadow
+        const rE = lensRs * lensStrength;
+        if (dist < rE * 5.2 && dist > 1) {
+          const beta = dist;
+          // Deflected image radius theta ≈ 0.5 * (beta + sqrt(beta^2 + 4 rE^2))
+          const theta = 0.5 * (beta + Math.sqrt(beta * beta + 4 * rE * rE * 0.62));
+          const mag = clamp(1 + (rE * rE) / (beta * beta + rE * 0.5) * 0.35, 1, 2.8);
+          x = cx + (dx / dist) * theta;
+          y = cy + (dy / dist) * theta;
+          radius = Math.min(3.5, s.r * (0.9 + mag * 0.25));
+          alpha = Math.min(1, alpha * mag);
+        }
+      }
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     4. SCENARIO METADATA, TOOLS, LEARNING & QUIZZES
+  ════════════════════════════════════════════════════════════════ */
+  const META = {
+    blackhole: {
+      title: 'Kerr Black Hole',
+      sub: 'Relativistic accretion, gravitational lensing & event horizon sandbox',
+      tools: [
+        { id: 'probe', label: 'Launch Probe', hint: 'Click & drag anywhere to slingshot a star or probe — watch tidal spaghettification & time dilation' },
+        { id: 'photon', label: 'Fire Photons', hint: 'Drag to aim a beam of light rays past the black hole — observe Einstein lensing & photon sphere trapping' },
+        { id: 'matter', label: 'Feed Matter', hint: 'Click to drop plasma clumps into the accretion disk — boosts disk temperature and flares' },
+        { id: 'flare', label: 'Trigger Jet', action: true, hint: 'Release a Blandford-Znajek relativistic flare along the spin axis' },
+      ],
+      eq: { formula: 'r_s = 2GM / c²   |   dτ/dt = √(1 − r_s / r)', note: 'Schwarzschild radius and gravitational time dilation far from spin distortion.' },
+      learn: 'A black hole wraps spacetime so steeply that beyond its event horizon (r_s), escape velocity exceeds light speed. At 1.5 r_s lies the photon sphere where light orbits in unstable circles; at 3 r_s lies the innermost stable circular orbit (ISCO) for matter. Spinning Kerr black holes drag spacetime around with them, shrinking the ISCO and powering bright relativistic jets.',
+      quests: [
+        { id: 'bh_photon', text: 'Bend or trap a photon beam near the photon sphere (1.5 r_s).' },
+        { id: 'bh_spaghetti', text: 'Launch a probe close enough to watch tidal spaghettification.' },
+        { id: 'bh_feed', text: 'Feed plasma matter into the accretion disk to trigger a flare.' },
+        { id: 'bh_kerr', text: 'Spin up the black hole past a* = 0.85 to observe the shrinking ISCO.' },
+      ],
+      quiz: [
+        {
+          q: 'Why is one side of a black hole’s accretion disk noticeably brighter?',
+          opts: ['Hotter stars only form on one side', 'Relativistic Doppler beaming boosts approaching plasma', 'Gravity pulls light exclusively leftward'],
+          ans: 1,
+          exp: 'Gas orbiting near the speed of light toward you gets Doppler-boosted in brightness and blueshifted, while receding gas dims and reddens.'
+        },
+        {
+          q: 'What happens to the ISCO as a black hole spins faster (higher a*)?',
+          opts: ['It shrinks closer to the event horizon', 'It expands far outside the disk', 'It stays strictly at 3 r_s'],
+          ans: 0,
+          exp: 'Frame dragging in a prograde Kerr metric lets orbiting matter stay stable down to 0.5 r_s (for maximal spin a* = 1), raising accretion efficiency.'
+        },
+      ],
+    },
+    pulsar: {
+      title: 'Rotating Pulsar',
+      sub: 'Magnetized neutron star lighthouse, dipole field lines & glitches',
+      tools: [
+        { id: 'plasma', label: 'Inject Plasma', hint: 'Click in space to drop charged particles — watch them funnel along dipole magnetic field lines onto the polar caps' },
+        { id: 'observer', label: 'Aim Observer', hint: 'Drag the Earth observer icon around the pulsar to listen and watch the lighthouse beam sweep past' },
+        { id: 'glitch', label: 'Starquake Glitch', action: true, hint: 'Crack the superfluid crust — jumps rotation speed and emits an expanding shockwave!' },
+        { id: 'binary', label: 'Binary Accretion', toggle: true, hint: 'Toggle companion star feeding matter onto the pulsar to spin it up to millisecond speeds' },
+      ],
+      eq: { formula: 'R_LC = cP / 2π   |   Ė = (2μ²Ω⁴ sin²α) / 3c³', note: 'Light cylinder radius and magnetic dipole spin-down power.' },
+      learn: 'A pulsar is a city-sized neutron star (~20 km wide, ~1.4 M☉) left behind by a supernova. Its magnetic axis is usually tilted relative to its spin axis, creating a cosmic lighthouse that sweeps beams of radio and X-ray radiation across space. As it ages, it slowly loses rotational energy — unless a binary companion feeds it gas, recycling it into a blazing millisecond pulsar.',
+      quests: [
+        { id: 'ps_plasma', text: 'Inject plasma and watch it strike a glowing magnetic polar cap.' },
+        { id: 'ps_glitch', text: 'Trigger a Starquake Glitch to observe the crust shockwave.' },
+        { id: 'ps_ms', text: 'Spin the pulsar up past 100 Hz (millisecond pulsar regime!).' },
+        { id: 'ps_magnetar', text: 'Crank the magnetic field above 10^14 G to reach Magnetar strength.' },
+      ],
+      quiz: [
+        {
+          q: 'Why does a pulsar appear to blink steadily from Earth?',
+          opts: ['Its surface turns on and off like a fusion lamp', 'Its tilted beams sweep past our line of sight as it rotates', 'Dust clouds orbit it every millisecond'],
+          ans: 1,
+          exp: 'Just like a rotating lighthouse, the pulsar emits continuously from its magnetic poles; we detect a sharp pulse each time a beam crosses Earth.'
+        },
+        {
+          q: 'How can an old, slow pulsar become a millisecond pulsar?',
+          opts: ['By accreting angular momentum from a binary companion star', 'By cooling down and shrinking to half its size', 'By absorbing dark matter radiation'],
+          ans: 0,
+          exp: 'In low-mass X-ray binaries, infalling gas transfers angular momentum to the neutron star, "recycling" it to hundreds of rotations per second.'
+        },
+      ],
+    },
+    binary: {
+      title: 'Binary Black Hole Merger',
+      sub: 'Orbital inspiral, quadrupole gravitational waves & ringdown chirp',
+      tools: [
+        { id: 'star', label: 'Drop 3rd Star', hint: 'Drag-launch a passing star to test chaotic 3-body gravitational slingshots!' },
+        { id: 'drag', label: 'Drag Orbit', hint: 'Grab either black hole to reshape the binary separation and phase directly' },
+        { id: 'inspiral', label: 'Trigger Inspiral', action: true, hint: 'Ramp up gravitational wave emission to watch the inspiral → merger → ringdown chirp' },
+        { id: 'reset', label: 'Reset Binary', action: true, hint: 'Separate the pair back into an early inspiral orbit' },
+      ],
+      eq: { formula: 'f_GW = 2 f_orb   |   ℳ = (m₁m₂)^(3/5) / (m₁+m₂)^(1/5)', note: 'Gravitational waves oscillate at twice the orbital frequency and carry away energy.' },
+      learn: 'As two black holes orbit each other, their accelerating mass quadrupole continuously emits ripples in spacetime at twice the orbital frequency. Because waves carry away orbital energy, the pair spirals closer and orbits faster — producing the signature "chirp" detected by LIGO/Virgo. During merger, several solar masses vanish purely into spacetime wave energy (E = Δmc²)!',
+      quests: [
+        { id: 'gw_merge', text: 'Complete a full Inspiral → Merger → Ringdown event.' },
+        { id: 'gw_slingshot', text: 'Launch a 3rd star and watch it get gravitationally slingshotted.' },
+        { id: 'gw_ratio', text: 'Adjust the mass ratio q and observe the asymmetric spiral wave pattern.' },
+      ],
+      quiz: [
+        {
+          q: 'How does gravitational wave frequency relate to orbital frequency?',
+          opts: ['Equal (f_GW = f_orb)', 'Twice as fast (f_GW = 2 f_orb)', 'Half as fast (f_GW = 0.5 f_orb)'],
+          ans: 1,
+          exp: 'A dumbbell-shaped binary looks identical after half an orbit (180°), so each full orbit produces two complete gravitational wave crests.'
+        },
+        {
+          q: 'In GW150914, what happened to ~3 M☉ of missing mass?',
+          opts: ['It stayed hidden inside the inner ring', 'It was radiated away as gravitational wave energy', 'It evaporated as Hawking radiation'],
+          ans: 1,
+          exp: 'The remnant weighed ~62 M☉ instead of 36 + 29 = 65 M☉; 3 solar masses converted directly into spacetime ripples via E = Δmc².'
+        },
+      ],
+    },
+    orbit: {
+      title: 'Gravity Well & Orbit Lab',
+      sub: 'Kepler’s laws, spacetime curvature grid, N-body & habitable zone',
+      tools: [
+        { id: 'planet', label: 'Launch Planet', hint: 'Drag from any point to aim a new planet — live dashed curve predicts your ellipse or escape path!' },
+        { id: 'comet', label: 'Launch Comet', hint: 'Launch a high-eccentricity icy comet with a solar-wind tail pointing away from the star' },
+        { id: 'nbody', label: 'N-Body On/Off', toggle: true, hint: 'Toggle mutual gravitational tugs between orbiting bodies' },
+        { id: 'clear', label: 'Clear Bodies', action: true, hint: 'Remove all orbiting planets to build your own star system' },
+      ],
+      eq: { formula: 'T² = a³ / M   |   v = √(GM (2/r − 1/a))', note: 'Kepler’s third law (AU, years, M☉) and the vis-viva orbital velocity equation.' },
+      learn: 'Mass bends spacetime geometry like a heavy weight curving a stretched sheet. Closed orbits are ellipses with the star at one focus. By Kepler’s Second Law, a comet sweeps equal areas in equal times — crawling at aphelion and whipping past the star at perihelion. Shift the star’s mass to watch the liquid-water habitable zone sweep inward or outward!',
+      quests: [
+        { id: 'orb_launch', text: 'Launch your own custom planet into a closed elliptical orbit.' },
+        { id: 'orb_hz', text: 'Keep an orbiting planet inside the green Habitable Zone.' },
+        { id: 'orb_escape', text: 'Launch a body above escape velocity (hyperbolic trajectory).' },
+        { id: 'orb_star', text: 'Scale host star mass above 1.8 M☉ and watch the Habitable Zone expand.' },
+      ],
+      quiz: [
+        {
+          q: 'Where does a comet in an elliptical orbit move the fastest?',
+          opts: ['At aphelion (farthest point)', 'At perihelion (closest point)', 'Speed stays constant throughout'],
+          ans: 1,
+          exp: 'By conservation of angular momentum (and the vis-viva equation), gravitational potential energy turns into peak kinetic energy at perihelion.'
+        },
+        {
+          q: 'If you double a star’s luminosity, how does its habitable zone distance change?',
+          opts: ['Doubles (×2)', 'Increases by √2 (≈1.41×)', 'Shrinks by half'],
+          ans: 1,
+          exp: 'Flux falls off with inverse-square distance (1/d²), so keeping equilibrium temperature constant scales distance as √L.'
+        },
+      ],
+    },
+    supernova: {
+      title: 'Supernova & Remnant',
+      sub: 'Core collapse, neutrino rebound, shock breakout & compact birth',
+      tools: [
+        { id: 'detonate', label: 'Detonate Core', action: true, hint: 'Collapse the iron core to trigger core bounce, shockwave, and remnant formation!' },
+        { id: 'cloud', label: 'Drop Dust Cloud', hint: 'Click outside the star to place a gas cloud — watch the expanding shock compress it into glowing knots' },
+        { id: 'inspect', label: 'Inspect Remnant', action: true, hint: 'Jump directly into the newly formed Pulsar or Black Hole simulator' },
+      ],
+      eq: { formula: 'M_prog ≲ 20 M☉ → Neutron Star   |   ≳ 20 M☉ → Black Hole', note: 'Core collapse leaves a pulsar or black hole depending on progenitor mass (TOV limit).' },
+      learn: 'Massive stars (>8 M☉) fuse heavier shells like an onion until they build a core of iron, which absorbs energy instead of releasing it. In less than a second, the core collapses at ~23% the speed of light, bounces off nuclear degeneracy pressure, unleashes a colossal burst of neutrinos, and blasts the outer envelope outward — forging gold, platinum, and fresh stellar nurseries.',
+      quests: [
+        { id: 'sn_boom', text: 'Detonate a star and witness core collapse through shock breakout.' },
+        { id: 'sn_bh', text: 'Set progenitor mass ≥ 22 M☉ and detonate to forge a Black Hole.' },
+        { id: 'sn_cloud', text: 'Place a dust cloud and compress it with the supernova shockwave.' },
+      ],
+      quiz: [
+        {
+          q: 'Why can’t a massive star fuse iron to support its core?',
+          opts: ['Iron fusion consumes energy instead of releasing it', 'Iron refuses to enter stellar cores', 'Iron emits cold neutrinos only'],
+          ans: 0,
+          exp: 'Iron-56 sits near the peak of nuclear binding energy per nucleon, so fusing it is endothermic and removes thermal pressure support instantly.'
+        },
+        {
+          q: 'Which particles carry away ~99% of a core-collapse supernova’s energy?',
+          opts: ['Visible light photons', 'X-ray bursts', 'Neutrinos'],
+          ans: 2,
+          exp: 'Neutrinos escape almost effortlessly from the collapsed core hours before the optical shock front breaks through the star’s surface.'
+        },
+      ],
+    },
+    quasar: {
+      title: 'Quasar / Active Galaxy',
+      sub: 'Supermassive black hole engine, dusty torus & superluminal jets',
+      tools: [
+        { id: 'cloud', label: 'Feed Gas Cloud', hint: 'Click around the core to send a molecular gas cloud spiraling into the SMBH and launching fresh jet knots!' },
+        { id: 'tilt', label: 'Tilt View', hint: 'Drag vertically on the canvas to tilt from edge-on Radio Galaxy → Quasar → face-on blinding Blazar' },
+        { id: 'outburst', label: 'AGN Outburst', action: true, hint: 'Trigger a major Eddington-limit accretion flare launching twin relativistic blobs' },
+      ],
+      eq: { formula: 'β_app = (β sin θ) / (1 − β cos θ)', note: 'Apparent transverse speed can look faster than light when a jet aims close to Earth!' },
+      learn: 'Active Galactic Nuclei (AGN) are powered by supermassive black holes (millions to billions of M☉) swallowing surrounding gas. As plasma spirals inward, magnetic twisting launches tightly collimated jets moving near light speed. When one jet points almost directly at Earth, relativistic light-travel delay makes plasma knots appear to move faster than c — a cosmic optical illusion called superluminal motion.',
+      quests: [
+        { id: 'qn_feed', text: 'Feed a molecular gas cloud into the torus to launch a bright jet knot.' },
+        { id: 'qn_blazar', text: 'Tilt the viewing angle under 20° to see the blinding Blazar view!' },
+        { id: 'qn_super', text: 'Achieve apparent jet speed β_app > 3c in the Telemetry readout.' },
+      ],
+      quiz: [
+        {
+          q: 'What is the main difference between a Radio Galaxy, a Quasar, and a Blazar?',
+          opts: ['Their viewing angle relative to the relativistic jet', 'They are made of completely different elements', 'Blazars contain no black hole'],
+          ans: 0,
+          exp: 'According to the AGN unification model, viewing edge-on hides the core behind dust (Radio Galaxy), angled reveals a Quasar, and looking straight down the jet produces a Blazar.'
+        },
+        {
+          q: 'Does "superluminal motion" (β_app > 1) violate Einstein’s relativity?',
+          opts: ['Yes, relativistic jets literally exceed c', 'No, it is a projection illusion from light-travel time delay', 'Only inside elliptical galaxies'],
+          ans: 1,
+          exp: 'Because a jet knot races nearly as fast as the light it emitted earlier toward Earth, each new burst has less distance to travel, compressing apparent arrival times.'
+        },
+      ],
+    },
+  };
+
+  /* ════════════════════════════════════════════════════════════════
+     5. SCENARIO ENGINES
+  ════════════════════════════════════════════════════════════════ */
+
+  /* ────────── 5A. BLACK HOLE (Kerr / Schwarzschild) ────────── */
+  const BH = {
+    mass: 15,         // solar masses (scaled visually, exact in equations)
+    spin: 0.65,       // dimensionless Kerr a* [0..0.99]
+    accretion: 0.72,  // [0.1..1.5]
+    supermassive: false,
+    tilt: 0.24,       // viewing tilt of disk
+    overlays: { rs: true, photon: true, isco: true, grid: false, doppler: true },
+    probes: [],
+    photons: [],
+    matter: [],
+    diskParticles: [],
+    flareStrength: 0,
+    earthClock: 0,
+    probeClock: 0,
+    lastProbeInfo: { r_rs: null, dtau: 1, z: 0, v_c: 0 },
+    jets: [],
+    init() {
+      this.probes = [];
+      this.photons = [];
+      this.matter = [];
+      this.jets = [];
+      this.flareStrength = 0;
+      this.earthClock = 0;
+      this.probeClock = 0;
+      this.diskParticles = [];
+      for (let i = 0; i < 240; i++) {
+        this.diskParticles.push(this.makeDiskParticle());
+      }
+      // Seed one graceful orbiting test probe for immediate life & clock comparison
+      const rs = this.visualRs();
+      const r = rs * 4.4;
+      const v = Math.sqrt((this.GM()) / r) * 0.99;
+      this.probes.push({
+        x: r, y: 0, vx: 0, vy: v, trail: [], alive: true, stretch: 1, stretchAngle: 0,
+        color: '#56ccf2', label: 'Probe-1', massType: 'probe'
+      });
+    },
+    makeDiskParticle(rNorm) {
+      const rn = (rNorm !== undefined && rNorm !== null) ? rNorm : (1.85 + Math.pow(Math.random(), 1.35) * 4.8);
+      return {
+        r: rn,
+        angle: Math.random() * Math.PI * 2,
+        speed: 0.9 / Math.pow(rn, 1.35),
+        size: 1 + Math.random() * 2.2,
+        temp: Math.random(),
+        alpha: 0.3 + Math.random() * 0.55,
+      };
+    },
+    visualRs() {
+      const mFactor = 0.65 + Math.pow(this.mass / 15, 0.32) * 0.55;
+      return clamp(44 * mFactor, 30, 88);
+    },
+    GM() {
+      // Scale GM so r_s = 2 GM / c^2 with c = 280 px/s
+      const c = 280;
+      return 0.5 * this.visualRs() * c * c;
+    },
+    getMassMsun() {
+      return this.supermassive ? this.mass * 2.8e5 : this.mass;
+    },
+    spawnProbe(x, y, vx, vy, isMatter = false) {
+      this.probes.push({
+        x, y, vx, vy, trail: [{ x, y }], alive: true,
+        stretch: 1, stretchAngle: 0,
+        color: isMatter ? '#ffbe63' : '#56ccf2',
+        label: isMatter ? '' : `P-${this.probes.length + 1}`,
+        massType: isMatter ? 'matter' : 'probe',
+      });
+      if (this.probes.length > 18) this.probes.shift();
+    },
+    spawnPhotonBundle(x, y, vx, vy) {
+      const len = Math.hypot(vx, vy) || 1;
+      const dx = vx / len, dy = vy / len;
+      const px = -dy, py = dx;
+      const c = 280;
+      for (let k = -2; k <= 2; k++) {
+        const off = k * 14;
+        this.photons.push({
+          x: x + px * off,
+          y: y + py * off,
+          vx: dx * c,
+          vy: dy * c,
+          trail: [],
+          alive: true,
+          deflected: 0,
+          trapped: false,
+          age: 0,
+        });
+      }
+      if (this.photons.length > 55) this.photons.splice(0, this.photons.length - 55);
+      Sound.ping(740, 0.08, 'sine', 0.1);
+    },
+    feedMatter(x, y) {
+      const ang = Math.atan2(y, x);
+      const r = Math.hypot(x, y);
+      const vCirc = Math.sqrt(this.GM() / Math.max(r, this.visualRs() * 1.4));
+      for (let i = 0; i < 6; i++) {
+        const jitter = (Math.random() - 0.5) * 26;
+        const vr = -vCirc * 0.18;
+        const vt = vCirc * (0.72 + Math.random() * 0.25);
+        this.matter.push({
+          x: x + jitter, y: y + jitter,
+          vx: Math.cos(ang) * vr - Math.sin(ang) * vt,
+          vy: Math.sin(ang) * vr + Math.cos(ang) * vt,
+          life: 1, size: 3 + Math.random() * 3,
+        });
+      }
+      this.flareStrength = Math.min(1.5, this.flareStrength + 0.35);
+      this.accretion = Math.min(1.5, this.accretion + 0.04);
+      Sound.ping(310, 0.14, 'triangle', 0.14);
+      completeQuest('bh_feed', 'Accretion flare triggered');
+    },
+    triggerFlare() {
+      this.flareStrength = 1.6;
+      for (let s = -1; s <= 1; s += 2) {
+        for (let i = 0; i < 16; i++) {
+          this.jets.push({
+            s, dist: this.visualRs() * (0.9 + Math.random() * 0.6),
+            spread: (Math.random() - 0.5) * 0.22,
+            speed: 220 + Math.random() * 180,
+            alpha: 0.9, size: 4 + Math.random() * 6,
+          });
+        }
+      }
+      Sound.shockBoom();
+      completeQuest('bh_feed', 'Accretion flare triggered');
+    },
+    step(dt) {
+      const rs = this.visualRs();
+      const gm = this.GM();
+      const c = 280;
+      const iscoR = rs * (kerrISCO(this.spin) * 0.5);
+      const rPh = rs * (kerrPhotonPrograde(this.spin) * 0.5);
+
+      if (this.spin >= 0.85) completeQuest('bh_kerr', 'Rapidly spinning Kerr hole');
+
+      this.flareStrength = Math.max(0, this.flareStrength - dt * 0.38);
+
+      // Rotate accretion disk particles
+      const spinBoost = 1 + this.spin * 0.9;
+      for (const p of this.diskParticles) {
+        p.angle += p.speed * dt * (1.2 + this.accretion * 0.65) * spinBoost;
+      }
+
+      // Advance relativistic jets
+      for (let i = this.jets.length - 1; i >= 0; i--) {
+        const j = this.jets[i];
+        j.dist += j.speed * dt;
+        j.alpha -= dt * 0.42;
+        if (j.alpha <= 0) this.jets.splice(i, 1);
+      }
+
+      // Update probes with pseudo-Newtonian Paczynski-Wiita potential for accurate ISCO & precession!
+      let closestProbe = null;
+      const substeps = 4;
+      const h = dt / substeps;
+      for (const pr of this.probes) {
+        if (!pr.alive) continue;
+        for (let k = 0; k < substeps; k++) {
+          const r = Math.hypot(pr.x, pr.y);
+          if (r <= rs * 1.01) {
+            pr.alive = false;
+            this.flareStrength = Math.min(1.8, this.flareStrength + 0.55);
+            Sound.swallow();
+            toast(pr.massType === 'probe' ? `${pr.label} crossed the Event Horizon!` : 'Matter swallowed by singularity', 'warn');
+            break;
+          }
+          // Paczynski-Wiita effective potential: a = -GM / (r - r_s)^2
+          const denom = Math.max(r - rs * 0.55, rs * 0.25);
+          const acc = -gm / (denom * denom);
+          // Frame dragging tangential kick near Kerr hole
+          const drag = this.spin * gm * rs * 0.14 / (r * r * r + rs * 4);
+          const ax = acc * (pr.x / r) - drag * (pr.y / r);
+          const ay = acc * (pr.y / r) + drag * (pr.x / r);
+          pr.vx += ax * h;
+          pr.vy += ay * h;
+          // Speed cap < c
+          const spd = Math.hypot(pr.vx, pr.vy);
+          if (spd > c * 0.96) { pr.vx *= (c * 0.96) / spd; pr.vy *= (c * 0.96) / spd; }
+          pr.x += pr.vx * h;
+          pr.y += pr.vy * h;
+        }
+        if (pr.alive) {
+          const r = Math.hypot(pr.x, pr.y);
+          pr.trail.push({ x: pr.x, y: pr.y });
+          if (pr.trail.length > 95) pr.trail.shift();
+          // Tidal stretching factor (spaghettification!)
+          const tide = Math.pow(clamp((rs * 3.1) / r, 0, 3.2), 2.3);
+          pr.stretch = 1 + tide * 1.4;
+          pr.stretchAngle = Math.atan2(pr.y, pr.x);
+          if (r < rs * 2.2) {
+            completeQuest('bh_spaghetti', 'Tidal spaghettification observed');
+          }
+          if (!closestProbe || r < Math.hypot(closestProbe.x, closestProbe.y)) closestProbe = pr;
+        }
+      }
+
+      // Matter clumps spiraling in
+      for (let i = this.matter.length - 1; i >= 0; i--) {
+        const m = this.matter[i];
+        const r = Math.hypot(m.x, m.y);
+        if (r < rs * 1.05 || m.life <= 0) {
+          if (r < rs * 1.05) this.flareStrength = Math.min(1.6, this.flareStrength + 0.18);
+          this.matter.splice(i, 1);
+          continue;
+        }
+        const acc = -gm / ((r + 12) * (r + 12));
+        m.vx += acc * (m.x / r) * dt;
+        m.vy += acc * (m.y / r) * dt;
+        // Mild viscous drag in disk plane
+        m.vx *= 1 - dt * 0.18;
+        m.vy *= 1 - dt * 0.18;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        m.life -= dt * 0.12;
+      }
+
+      // Photons bending with GR null-geodesic force: a = -1.5 * r_s * L^2 / r^5 * r_vec (exact Schwarzschild!)
+      for (let i = this.photons.length - 1; i >= 0; i--) {
+        const ph = this.photons[i];
+        ph.age += dt;
+        if (!ph.alive || ph.age > 6.5) { this.photons.splice(i, 1); continue; }
+        for (let k = 0; k < 6; k++) {
+          const sh = dt / 6;
+          const r2 = ph.x * ph.x + ph.y * ph.y;
+          const r = Math.sqrt(r2);
+          if (r <= rs * 0.99) { ph.alive = false; break; }
+          const L = ph.x * ph.vy - ph.y * ph.vx;
+          const factor = -1.5 * rs * (L * L) / (r2 * r2 * r + 1);
+          const prevAng = Math.atan2(ph.vy, ph.vx);
+          ph.vx += factor * ph.x * sh;
+          ph.vy += factor * ph.y * sh;
+          const sp = Math.hypot(ph.vx, ph.vy) || 1;
+          ph.vx = (ph.vx / sp) * c;
+          ph.vy = (ph.vy / sp) * c;
+          const newAng = Math.atan2(ph.vy, ph.vx);
+          let da = newAng - prevAng;
+          if (da > Math.PI) da -= Math.PI * 2;
+          if (da < -Math.PI) da += Math.PI * 2;
+          ph.deflected += Math.abs(da);
+          ph.x += ph.vx * sh;
+          ph.y += ph.vy * sh;
+          if (r < rPh * 1.45 && ph.deflected > 0.7) {
+            ph.trapped = true;
+            completeQuest('bh_photon', 'Light bent around the photon sphere');
+          }
+          if (ph.deflected > 0.45) completeQuest('bh_photon', 'Light bent around the photon sphere');
+        }
+        ph.trail.push({ x: ph.x, y: ph.y });
+        if (ph.trail.length > 70) ph.trail.shift();
+      }
+
+      // Live clocks (Earth vs Closest Probe)
+      this.earthClock += dt;
+      if (closestProbe) {
+        const r = Math.hypot(closestProbe.x, closestProbe.y);
+        const rRs = r / rs;
+        const dtau = Math.sqrt(clamp(1 - 1 / rRs, 0.01, 1));
+        const z = 1 / dtau - 1;
+        const vc = clamp(Math.hypot(closestProbe.vx, closestProbe.vy) / c, 0, 0.99);
+        this.probeClock += dt * dtau;
+        this.lastProbeInfo = { r_rs: rRs, dtau, z, v_c: vc };
+      } else {
+        this.probeClock += dt;
+        this.lastProbeInfo = { r_rs: null, dtau: 1, z: 0, v_c: 0 };
+      }
+      // Keep ISCO variable used for visual reference
+      this._iscoR = iscoR;
+    },
+    draw(cx, cy, zoom) {
+      const rs = this.visualRs();
+      const t = state.time;
+
+      // Gravitational lensing warps the background starfield
+      drawBackground(cx, cy, 1.35, rs * zoom);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      // Optional spacetime curvature funnel grid
+      if (this.overlays.grid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(86, 204, 242, 0.14)';
+        ctx.lineWidth = 1 / zoom;
+        for (let i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          for (let j = -8; j <= 8; j += 0.25) {
+            const x = i * 48, y = j * 48;
+            const r = Math.hypot(x, y) + rs * 0.4;
+            const pull = (rs * rs * 1.1) / (r + 14);
+            const wx = x * (1 - pull / (r * 1.6));
+            const wy = y * (1 - pull / (r * 1.6)) + Math.min(85, (rs * 220) / (r + rs * 0.9)) * 0.24;
+            if (j === -8) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.beginPath();
+          for (let j = -8; j <= 8; j += 0.25) {
+            const x = j * 48, y = i * 48;
+            const r = Math.hypot(x, y) + rs * 0.4;
+            const pull = (rs * rs * 1.1) / (r + 14);
+            const wx = x * (1 - pull / (r * 1.6));
+            const wy = y * (1 - pull / (r * 1.6)) + Math.min(85, (rs * 220) / (r + rs * 0.9)) * 0.24;
+            if (j === -8) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Soft outer corona glow
+      const glowR = rs * (4.4 + this.accretion * 0.9 + this.flareStrength * 0.8);
+      const outerGlow = ctx.createRadialGradient(0, 0, rs * 0.85, 0, 0, glowR);
+      outerGlow.addColorStop(0, `rgba(255, 200, 120, ${0.42 + this.flareStrength * 0.25})`);
+      outerGlow.addColorStop(0.28, `rgba(245, 145, 58, ${0.18 + this.accretion * 0.1})`);
+      outerGlow.addColorStop(0.62, 'rgba(130, 58, 22, 0.05)');
+      outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = outerGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Relativistic jets (back/polar axis)
+      if (this.spin > 0.25 || this.jets.length > 0) {
+        const jetLen = rs * (2.6 + this.spin * 2.8 + this.flareStrength * 1.8);
+        for (const s of [-1, 1]) {
+          const jg = ctx.createLinearGradient(0, 0, 0, s * jetLen);
+          jg.addColorStop(0, `rgba(125, 211, 252, ${0.12 + this.spin * 0.16 + this.flareStrength * 0.25})`);
+          jg.addColorStop(0.45, `rgba(56, 189, 248, ${0.06 + this.flareStrength * 0.12})`);
+          jg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = jg;
+          ctx.beginPath();
+          ctx.moveTo(-rs * 0.16, 0);
+          ctx.lineTo(-rs * 0.72, s * jetLen);
+          ctx.lineTo(rs * 0.72, s * jetLen);
+          ctx.lineTo(rs * 0.16, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (const j of this.jets) {
+          ctx.fillStyle = `rgba(180, 235, 255, ${j.alpha})`;
+          ctx.beginPath();
+          ctx.arc(Math.sin(j.spread) * j.dist, j.s * j.dist, j.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Gravitationally lensed back half of accretion disk (bent OVER and UNDER shadow!)
+      this.drawLensedHalo(rs, 1, t);
+      this.drawLensedHalo(rs, -1, t);
+
+      // Back half of flat tilted accretion disk
+      this.drawDiskHalf(rs, true);
+
+      // Kerr frame-dragging spin shift on shadow
+      const shadowShiftX = -this.spin * rs * 0.16;
+
+      // Event Horizon Shadow (pure void)
+      ctx.fillStyle = '#010205';
+      ctx.beginPath();
+      ctx.arc(shadowShiftX, 0, rs * 1.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Razor-sharp Photon Ring at edge of shadow
+      const prGrad = ctx.createLinearGradient(shadowShiftX - rs, 0, shadowShiftX + rs, 0);
+      prGrad.addColorStop(0, this.overlays.doppler ? 'rgba(255, 248, 224, 0.98)' : 'rgba(255, 200, 110, 0.9)');
+      prGrad.addColorStop(0.5, 'rgba(255, 196, 108, 0.85)');
+      prGrad.addColorStop(1, this.overlays.doppler ? 'rgba(215, 102, 42, 0.72)' : 'rgba(255, 200, 110, 0.9)');
+      ctx.strokeStyle = prGrad;
+      ctx.lineWidth = 2.4 / Math.sqrt(zoom);
+      ctx.beginPath();
+      ctx.arc(shadowShiftX, 0, rs * 1.045, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle inner photon rim glow
+      ctx.strokeStyle = `rgba(255, 232, 185, ${0.42 + this.flareStrength * 0.25})`;
+      ctx.lineWidth = 6 / Math.sqrt(zoom);
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(shadowShiftX, 0, rs * 1.08, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Front half of tilted accretion disk (passes in front of black hole)
+      this.drawDiskHalf(rs, false);
+
+      // Annotated scientific radius overlays
+      const showAnn = this.overlays.rs || this.overlays.photon || this.overlays.isco;
+      if (showAnn) {
+        ctx.save();
+        ctx.font = `11px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.textAlign = 'left';
+        const drawRing = (r, label, color, dash, angleDeg, align = 'left') => {
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.1 / Math.sqrt(zoom);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const rad = (angleDeg * Math.PI) / 180;
+          const ax = Math.cos(rad) * r;
+          const ay = Math.sin(rad) * r;
+          const lx = Math.cos(rad) * (r + 18);
+          const ly = Math.sin(rad) * (r + 18);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.9 / Math.sqrt(zoom);
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(lx, ly); ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(ax, ay, 2.2 / Math.sqrt(zoom), 0, Math.PI * 2); ctx.fill();
+          ctx.textAlign = align;
+          ctx.fillText(label, lx + (align === 'right' ? -4 : 4), ly + 3.5);
+        };
+        if (this.overlays.rs) drawRing(rs, `Event Horizon (r_s)`, 'rgba(251, 113, 133, 0.88)', [3, 3], 135, 'right');
+        if (this.overlays.photon) drawRing(rs * (kerrPhotonPrograde(this.spin) * 0.5), `Photon Sphere`, 'rgba(255, 224, 130, 0.85)', [5, 5], -48, 'left');
+        if (this.overlays.isco) drawRing(rs * (kerrISCO(this.spin) * 0.5), `ISCO (${fmtNum(kerrISCO(this.spin) * 0.5, 2)} r_s)`, 'rgba(86, 204, 242, 0.82)', [6, 4], 38, 'left');
+        ctx.restore();
+      }
+
+      // Matter clumps
+      for (const m of this.matter) {
+        ctx.fillStyle = `rgba(255, 206, 128, ${clamp(m.life, 0, 1)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Photon rays
+      for (const ph of this.photons) {
+        if (ph.trail.length < 2) continue;
+        ctx.strokeStyle = ph.trapped ? 'rgba(255, 232, 125, 0.92)' : 'rgba(140, 235, 255, 0.85)';
+        ctx.lineWidth = ph.trapped ? 2 : 1.5;
+        ctx.beginPath();
+        ph.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ph.x, ph.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Orbiting Probes / Stars (with visual spaghettification stretch!)
+      for (const pr of this.probes) {
+        if (!pr.alive) continue;
+        if (pr.trail.length > 1) {
+          ctx.beginPath();
+          pr.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.strokeStyle = pr.massType === 'probe' ? 'rgba(86, 204, 242, 0.52)' : 'rgba(255, 190, 99, 0.52)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.stretchAngle);
+        ctx.scale(pr.stretch, 1 / Math.sqrt(pr.stretch));
+        ctx.fillStyle = pr.stretch > 1.8 ? '#ff8a5b' : pr.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.massType === 'probe' ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+
+        if (pr.label && pr.stretch < 2.2) {
+          ctx.fillStyle = 'rgba(232, 242, 255, 0.85)';
+          ctx.font = '10.5px ui-monospace, monospace';
+          ctx.fillText(pr.label, pr.x + 9, pr.y - 7);
+        }
+      }
+
+      ctx.restore();
+    },
+    drawLensedHalo(rs, sign, t) {
+      // Bent image of the back side of the accretion disk arcing over/under the black hole shadow
+      ctx.save();
+      const bands = 10;
+      const alphaBase = (0.14 + this.accretion * 0.14 + this.flareStrength * 0.12);
+      for (let i = 0; i < bands; i++) {
+        const f = i / (bands - 1);
+        const rx = rs * (1.16 + f * 0.92);
+        const ry = rs * (1.12 + f * (sign > 0 ? 0.58 : 0.42));
+        const dopplerShift = Math.sin(t * 0.5 + i);
+        ctx.beginPath();
+        if (sign > 0) {
+          ctx.ellipse(0, 0, rx, ry, 0, Math.PI, Math.PI * 2);
+        } else {
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
+        }
+        const grad = ctx.createLinearGradient(-rx, 0, rx, 0);
+        const hot = clamp(1 - f * 0.72, 0.1, 1);
+        if (this.overlays.doppler) {
+          grad.addColorStop(0, `rgba(255, ${Math.round(238 * hot + 18)}, ${Math.round(188 * hot + 30)}, ${alphaBase * (1 - f * 0.65) * 1.4})`);
+          grad.addColorStop(0.52, `rgba(255, ${Math.round(168 * hot + 30)}, ${Math.round(80 * hot + 20)}, ${alphaBase * (1 - f * 0.65)})`);
+          grad.addColorStop(1, `rgba(195, ${Math.round(78 * hot + 10)}, ${Math.round(28 + dopplerShift * 4)}, ${alphaBase * (1 - f * 0.65) * 0.62})`);
+        } else {
+          grad.addColorStop(0, `rgba(255, 190, 100, ${alphaBase * (1 - f * 0.65)})`);
+          grad.addColorStop(1, `rgba(255, 190, 100, ${alphaBase * (1 - f * 0.65)})`);
+        }
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = (rs * 0.11) * (1 - f * 0.35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+    drawDiskHalf(rs, backHalf) {
+      ctx.save();
+      const tilt = this.tilt;
+      // Glowing continuous inner-to-outer disk rings
+      const grad = ctx.createLinearGradient(-rs * 5, 0, rs * 5, 0);
+      if (this.overlays.doppler) {
+        grad.addColorStop(0.0, 'rgba(255, 245, 214, 0.92)');
+        grad.addColorStop(0.28, 'rgba(255, 200, 118, 0.85)');
+        grad.addColorStop(0.55, 'rgba(245, 128, 48, 0.65)');
+        grad.addColorStop(0.82, 'rgba(182, 68, 28, 0.35)');
+        grad.addColorStop(1.0, 'rgba(120, 40, 20, 0.18)');
+      } else {
+        grad.addColorStop(0, 'rgba(245, 175, 80, 0.65)');
+        grad.addColorStop(1, 'rgba(245, 175, 80, 0.65)');
+      }
+
+      for (const p of this.diskParticles) {
+        const yRaw = Math.sin(p.angle);
+        if (backHalf ? yRaw > 0 : yRaw <= 0) continue;
+        const r = rs * p.r;
+        const x = Math.cos(p.angle) * r;
+        const y = yRaw * r * tilt;
+        // Doppler beaming: left side approaches viewer (cos(angle) < 0 moving forward when yRaw > 0)
+        const approach = -Math.sin(p.angle) * 0 + (-Math.cos(p.angle) < 0 ? 1 : -1);
+        const doppler = this.overlays.doppler
+          ? clamp(0.95 - (x / (rs * 3.8)) * 0.65, 0.25, 1.55)
+          : 0.9;
+        const flare = 1 + this.flareStrength * 0.6;
+        const a = clamp(p.alpha * (0.45 + this.accretion * 0.55) * doppler * 0.72 * flare, 0.04, 0.95);
+        const heat = clamp((1 - (p.r - 1.8) / 5.2) * 0.7 + p.temp * 0.3 + (doppler - 0.8) * 0.35, 0, 1);
+        const R = 255;
+        const G = Math.round(lerp(90, 240, heat));
+        const B = Math.round(lerp(34, 210, Math.pow(heat, 1.6)));
+        ctx.fillStyle = `rgba(${R},${G},${B},${a})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, p.size * (2.6 - p.r * 0.14), p.size * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+    getMetrics() {
+      const m = this.getMassMsun();
+      const rsKm = 2 * G_MSUN_KM * m;
+      const iscoFactor = kerrISCO(this.spin) * 0.5;
+      const phFactor = kerrPhotonPrograde(this.spin) * 0.5;
+      const tHawking = 6.17e-8 / m;
+      return [
+        { k: 'Mass', v: fmtSci(m, 2), u: 'M☉' },
+        { k: 'Schwarzschild r_s', v: rsKm > 1e5 ? fmtSci(rsKm, 2) : fmtNum(rsKm, 1), u: 'km' },
+        { k: 'Photon Sphere', v: fmtNum(phFactor, 2), u: 'r_s' },
+        { k: 'ISCO (prograde)', v: fmtNum(iscoFactor, 2), u: 'r_s' },
+        { k: 'Time Dilation', v: fmtNum(this.lastProbeInfo.dtau, 3), u: 'dτ/dt' },
+        { k: 'Grav. Redshift z', v: fmtNum(this.lastProbeInfo.z, 3), u: '' },
+        { k: 'Hawking Temp', v: fmtSci(tHawking, 2), u: 'K' },
+        { k: 'Active Probes', v: `${this.probes.filter(p => p.alive).length}`, u: '' },
+      ];
+    },
+    getChips() {
+      return [
+        ['M', `${fmtSci(this.getMassMsun(), 1)} M☉`],
+        ['Spin a*', fmtNum(this.spin, 2)],
+        ['dτ/dt', fmtNum(this.lastProbeInfo.dtau, 3)],
+      ];
+    }
+  };
+
+  /* ────────── 5B. PULSAR (Rotating Magnetized Neutron Star) ────────── */
+  const PS = {
+    period: 0.48,        // seconds (0.002s ms pulsar to 3.0s slow pulsar)
+    logB: 12.2,          // log10(B in Gauss), 8..15.2 (Magnetar >= 14)
+    tiltDeg: 32,         // magnetic inclination alpha in degrees
+    observerAngle: -0.25,// observer angle in radians around center
+    phase: 0,
+    showFields: true,
+    showBeams: true,
+    showCone: true,
+    binaryAccretion: false,
+    particles: [],
+    shockwaves: [],
+    pulseHistory: new Array(160).fill(0),
+    pulseCooldown: 0,
+    lastFlux: 0,
+    glitchFlash: 0,
+    companionAngle: 0,
+    init() {
+      this.phase = 0;
+      this.particles = [];
+      this.shockwaves = [];
+      this.pulseHistory.fill(0);
+      this.glitchFlash = 0;
+      this.companionAngle = 0;
+    },
+    spinFreq() { return 1 / this.period; },
+    triggerGlitch() {
+      // Real pulsar glitch: sudden Δν/ν jump + seismic crust ring
+      const oldP = this.period;
+      this.period = Math.max(0.002, this.period * 0.72);
+      this.glitchFlash = 1.0;
+      this.shockwaves.push({ r: 24, maxR: 380, alpha: 0.95, color: '#56ccf2' });
+      Sound.ping(580, 0.22, 'triangle', 0.28);
+      Sound.shockBoom();
+      toast(`Starquake glitch! Period jumped ${fmtNum(oldP, 3)}s → ${fmtNum(this.period, 3)}s`, 'info');
+      completeQuest('ps_glitch', 'Starquake glitch triggered');
+    },
+    injectPlasma(x, y) {
+      const ang = Math.atan2(y, x);
+      const r = Math.hypot(x, y);
+      for (let i = 0; i < 10; i++) {
+        const pole = Math.random() < 0.5 ? 1 : -1;
+        this.particles.push({
+          angleOffset: ang + (Math.random() - 0.5) * 0.25,
+          rStart: clamp(r, 95, 290),
+          t: Math.random() * 0.08, // 0..1 travel along dipole arc
+          pole,
+          speed: 0.45 + Math.random() * 0.35,
+          color: Math.random() < 0.6 ? '#7dd3fc' : '#fde68a',
+        });
+      }
+      Sound.ping(440, 0.09, 'sine', 0.12);
+    },
+    step(dt) {
+      // Binary accretion spins up pulsar toward millisecond period
+      if (this.binaryAccretion) {
+        this.companionAngle += dt * 0.52;
+        this.period = Math.max(0.0025, this.period * (1 - dt * 0.085));
+        if (Math.random() < dt * 16) {
+          const cx = Math.cos(this.companionAngle) * 210;
+          const cy = Math.sin(this.companionAngle) * 105;
+          this.particles.push({
+            angleOffset: Math.atan2(cy, cx),
+            rStart: Math.hypot(cx, cy),
+            t: 0,
+            pole: Math.random() < 0.5 ? 1 : -1,
+            speed: 0.62,
+            color: '#ffcf70',
+          });
+        }
+      }
+
+      if (this.spinFreq() >= 100) completeQuest('ps_ms', 'Millisecond pulsar (>100 Hz) achieved');
+      if (this.logB >= 14.0) completeQuest('ps_magnetar', 'Magnetar field (>10^14 G) reached');
+
+      // Visual rotation rate (compressed logarithmically so 700 Hz stays legible & hypnotic!)
+      const visualOmega = clamp(1.2 + Math.log10(1 + this.spinFreq()) * 2.55, 0.8, 12.5);
+      const prevPhase = this.phase;
+      this.phase += visualOmega * dt;
+
+      // Compute flux toward Earth observer angle (dual lighthouse poles!)
+      const alphaRad = (this.tiltDeg * Math.PI) / 180;
+      const beam1Angle = Math.sin(this.phase) * alphaRad - Math.PI * 0.5;
+      const beam2Angle = beam1Angle + Math.PI;
+      const angDist = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      const d1 = angDist(beam1Angle, this.observerAngle);
+      const d2 = angDist(beam2Angle, this.observerAngle);
+      const beamWidth = 0.24;
+      const flux = Math.exp(-(d1 * d1) / (beamWidth * beamWidth * 0.5)) * 1.0 +
+                   Math.exp(-(d2 * d2) / (beamWidth * beamWidth * 0.5)) * 0.86;
+      const noisyFlux = clamp(flux + (Math.random() - 0.5) * 0.045 + this.glitchFlash * 0.6, 0, 1.35);
+      this.lastFlux = noisyFlux;
+      this.pulseHistory.push(noisyFlux);
+      if (this.pulseHistory.length > 160) this.pulseHistory.shift();
+
+      this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
+      if (flux > 0.78 && this.pulseCooldown <= 0) {
+        Sound.pulsarTick(this.spinFreq(), flux);
+        this.pulseCooldown = clamp(0.08 + 0.35 / Math.sqrt(Math.max(0.5, this.spinFreq())), 0.08, 0.55);
+      }
+
+      this.glitchFlash = Math.max(0, this.glitchFlash - dt * 1.4);
+
+      // Update plasma particles funneling onto polar caps
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.t += pt.speed * dt;
+        if (pt.t >= 1) {
+          this.glitchFlash = Math.min(0.65, this.glitchFlash + 0.14);
+          completeQuest('ps_plasma', 'Plasma guided onto polar cap');
+          this.particles.splice(i, 1);
+        }
+      }
+
+      // Expanding glitch shockwaves
+      for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+        const sw = this.shockwaves[i];
+        sw.r += 210 * dt;
+        sw.alpha = 1 - sw.r / sw.maxR;
+        if (sw.r >= sw.maxR) this.shockwaves.splice(i, 1);
+      }
+
+      // Keep prevPhase subtle use
+      if (prevPhase > 1e6) this.phase = 0;
+    },
+    draw(cx, cy, zoom) {
+      drawBackground(cx, cy, 0.25, 22 * zoom);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      const R = 36;
+      const alphaRad = (this.tiltDeg * Math.PI) / 180;
+      const magTilt = Math.sin(this.phase) * alphaRad;
+      const poleZ = Math.cos(this.phase); // depth illusion
+
+      const isMagnetar = this.logB >= 14;
+      const fieldColor = isMagnetar ? 'rgba(251, 113, 133, 0.45)' : 'rgba(86, 204, 242, 0.4)';
+
+      // Pulsar Wind Nebula faint glow
+      const pwnR = 260;
+      const pwn = ctx.createRadialGradient(0, 0, R, 0, 0, pwnR);
+      pwn.addColorStop(0, isMagnetar ? 'rgba(251, 113, 133, 0.16)' : 'rgba(86, 204, 242, 0.18)');
+      pwn.addColorStop(0.45, 'rgba(56, 189, 248, 0.05)');
+      pwn.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pwn;
+      ctx.beginPath();
+      ctx.arc(0, 0, pwnR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Light Cylinder indicator ring in Explore mode
+      if (state.mode === 'explore') {
+        const lcR = clamp(120 + Math.log10(Math.max(1, this.period * 100)) * 55, 110, 245);
+        ctx.save();
+        ctx.setLineDash([5, 6]);
+        ctx.strokeStyle = 'rgba(245, 176, 65, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, lcR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(245, 176, 65, 0.78)';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Light Cylinder (v = c)', lcR * 0.65, -lcR * 0.72);
+        ctx.restore();
+      }
+
+      // Spin axis vertical reference line
+      ctx.save();
+      ctx.setLineDash([3, 5]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -175);
+      ctx.lineTo(0, 175);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Expanding glitch shockwaves
+      for (const sw of this.shockwaves) {
+        ctx.strokeStyle = `rgba(125, 211, 252, ${sw.alpha * 0.85})`;
+        ctx.lineWidth = 2.8 * sw.alpha + 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Rotated Magnetic Dipole Frame
+      ctx.save();
+      ctx.rotate(magTilt);
+
+      // Twin relativistic lighthouse radiation beams
+      if (this.showBeams) {
+        const beamLen = 360;
+        for (const s of [-1, 1]) {
+          const depthAlpha = s === -1 ? 0.68 + poleZ * 0.25 : 0.68 - poleZ * 0.25;
+          const beamG = ctx.createLinearGradient(0, s * R * 0.9, 0, s * beamLen);
+          beamG.addColorStop(0, `rgba(220, 248, 255, ${0.88 * depthAlpha + this.glitchFlash * 0.2})`);
+          beamG.addColorStop(0.25, isMagnetar ? `rgba(251, 146, 168, ${0.42 * depthAlpha})` : `rgba(86, 204, 242, ${0.45 * depthAlpha})`);
+          beamG.addColorStop(1, 'rgba(86, 204, 242, 0)');
+          ctx.fillStyle = beamG;
+          ctx.beginPath();
+          ctx.moveTo(-R * 0.22, s * R * 0.88);
+          ctx.lineTo(-R * 2.15, s * beamLen);
+          ctx.lineTo(R * 2.15, s * beamLen);
+          ctx.lineTo(R * 0.22, s * R * 0.88);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bright collimated core spine
+          const spineG = ctx.createLinearGradient(0, s * R * 0.9, 0, s * beamLen * 0.9);
+          spineG.addColorStop(0, `rgba(255, 255, 255, ${0.95 * depthAlpha})`);
+          spineG.addColorStop(0.5, `rgba(145, 232, 255, ${0.28 * depthAlpha})`);
+          spineG.addColorStop(1, 'rgba(145, 232, 255, 0)');
+          ctx.fillStyle = spineG;
+          ctx.beginPath();
+          ctx.moveTo(-R * 0.08, s * R * 0.9);
+          ctx.lineTo(-R * 0.42, s * beamLen * 0.9);
+          ctx.lineTo(R * 0.42, s * beamLen * 0.9);
+          ctx.lineTo(R * 0.08, s * R * 0.9);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Authentic dipole magnetic field lines r = R_max * sin²(θ)
+      if (this.showFields) {
+        ctx.strokeStyle = fieldColor;
+        ctx.lineWidth = isMagnetar ? 1.7 : 1.25;
+        const shells = [92, 138, 190];
+        for (const rMax of shells) {
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            let started = false;
+            for (let th = 0.24; th <= Math.PI - 0.24; th += 0.06) {
+              const r = rMax * Math.pow(Math.sin(th), 2);
+              if (r < R * 0.95) continue;
+              const px = side * r * Math.sin(th);
+              const py = -r * Math.cos(th);
+              if (!started) { ctx.moveTo(px, py); started = true; }
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Plasma particles spiraling down magnetic field lines to polar caps!
+      for (const pt of this.particles) {
+        const theta = lerp(Math.PI * 0.5, pt.pole > 0 ? 0.16 : Math.PI - 0.16, pt.t);
+        const side = Math.cos(pt.angleOffset) >= 0 ? 1 : -1;
+        const r = pt.rStart * Math.pow(Math.sin(theta), 2) + R * (1 - Math.pow(Math.sin(theta), 2)) * 0.95;
+        const px = side * r * Math.sin(theta);
+        const py = -r * Math.cos(theta);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.7 + pt.t * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hyper-dense Neutron Star sphere
+      const nsGrad = ctx.createRadialGradient(-8, -10, 4, 0, 0, R);
+      nsGrad.addColorStop(0, '#ffffff');
+      nsGrad.addColorStop(0.32, isMagnetar ? '#ffd2dc' : '#c6f1ff');
+      nsGrad.addColorStop(0.75, isMagnetar ? '#e11d48' : '#2563eb');
+      nsGrad.addColorStop(1, '#0d1b3e');
+      ctx.fillStyle = nsGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hot glowing polar caps
+      for (const s of [-1, 1]) {
+        const capG = ctx.createRadialGradient(0, s * R * 0.88, 1, 0, s * R * 0.88, 18);
+        capG.addColorStop(0, '#ffffff');
+        capG.addColorStop(0.5, isMagnetar ? 'rgba(255, 160, 185, 0.7)' : 'rgba(125, 224, 255, 0.75)');
+        capG.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = capG;
+        ctx.beginPath();
+        ctx.arc(0, s * R * 0.88, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore(); // end magnetic tilt
+
+      // Binary donor companion star & accretion bridge
+      if (this.binaryAccretion) {
+        const bx = Math.cos(this.companionAngle) * 210;
+        const by = Math.sin(this.companionAngle) * 105;
+        // Faint accretion stream arc
+        ctx.strokeStyle = 'rgba(255, 200, 108, 0.32)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx * 0.35 - by * 0.3, by * 0.35 + bx * 0.3, 0, 0);
+        ctx.stroke();
+
+        const cg = ctx.createRadialGradient(bx - 4, by - 4, 2, bx, by, 24);
+        cg.addColorStop(0, '#fff7d6');
+        cg.addColorStop(0.45, '#f59e0b');
+        cg.addColorStop(1, 'rgba(245, 118, 11, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Earth Observer Indicator (draggable!)
+      const obsR = 235;
+      const ox = Math.cos(this.observerAngle) * obsR;
+      const oy = Math.sin(this.observerAngle) * obsR;
+      ctx.save();
+      ctx.setLineDash([2, 4]);
+      ctx.strokeStyle = this.lastFlux > 0.55 ? 'rgba(52, 211, 153, 0.7)' : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(0, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = this.lastFlux > 0.55 ? '#34d399' : '#60a5fa';
+      ctx.beginPath();
+      ctx.arc(ox, oy, 8 + this.lastFlux * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#e8f3ff';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = ox >= 0 ? 'left' : 'right';
+      ctx.fillText('Earth Observer', ox + (ox >= 0 ? 14 : -14), oy + 4);
+      ctx.restore();
+
+      ctx.restore();
+    },
+    getMetrics() {
+      const freq = this.spinFreq();
+      const B = Math.pow(10, this.logB);
+      const R_cm = 1e6; // 10 km
+      const c_cgs = 3e10;
+      const mu = B * Math.pow(R_cm, 3);
+      const omega = 2 * Math.PI * freq;
+      const sinA = Math.sin((this.tiltDeg * Math.PI) / 180);
+      const edot = (2 / (3 * Math.pow(c_cgs, 3))) * mu * mu * Math.pow(omega, 4) * Math.max(0.05, sinA * sinA);
+      const rLC = (C_LIGHT * this.period) / (2 * Math.PI);
+      const I = 1e45;
+      const pDot = (edot * Math.pow(this.period, 3)) / (4 * Math.PI * Math.PI * I);
+      const ageYr = this.period / (2 * Math.max(1e-30, pDot) * 3.156e7);
+      const cls = this.logB >= 14 ? 'Magnetar' : freq >= 50 ? 'Millisecond' : 'Normal';
+      return [
+        { k: 'Spin Frequency', v: freq >= 10 ? fmtNum(freq, 1) : fmtNum(freq, 2), u: 'Hz' },
+        { k: 'Rotation Period', v: this.period < 0.05 ? fmtNum(this.period * 1000, 2) : fmtNum(this.period, 3), u: this.period < 0.05 ? 'ms' : 's' },
+        { k: 'Surface B-Field', v: `10^${fmtNum(this.logB, 1)}`, u: 'G' },
+        { k: 'Light Cylinder', v: rLC > 1e4 ? fmtSci(rLC, 1) : fmtNum(rLC, 0), u: 'km' },
+        { k: 'Spin-down Power', v: fmtSci(edot, 1), u: 'erg/s' },
+        { k: 'Char. Age τ_c', v: fmtSci(ageYr, 1), u: 'yr' },
+        { k: 'Class', v: cls, u: '' },
+        { k: 'Signal Flux', v: fmtNum(this.lastFlux, 2), u: 'Jy (rel)' },
+      ];
+    },
+    getChips() {
+      return [
+        ['ν', `${fmtNum(this.spinFreq(), this.spinFreq() >= 10 ? 1 : 2)} Hz`],
+        ['B', `10^${fmtNum(this.logB, 1)} G`],
+        ['Flux', fmtNum(this.lastFlux, 2)],
+      ];
+    }
+  };
+
+  /* ────────── 5C. BINARY BLACK HOLE MERGER (Gravitational Waves) ────────── */
+  const GW = {
+    m1: 36,         // solar masses
+    m2: 29,         // solar masses
+    sep: 135,       // visual orbital separation
+    phase: 0,
+    phaseState: 'inspiral', // 'inspiral' | 'merged'
+    inspiralActive: false,
+    ringdownT: 0,
+    strainHistory: new Array(160).fill(0),
+    waveCanvas: null,
+    waveCtx: null,
+    stars: [],
+    lastStrain: 0,
+    init() {
+      this.sep = 135;
+      this.phase = 0;
+      this.phaseState = 'inspiral';
+      this.inspiralActive = false;
+      this.ringdownT = 0;
+      this.strainHistory.fill(0);
+      this.stars = [];
+      if (!this.waveCanvas) {
+        this.waveCanvas = document.createElement('canvas');
+        this.waveCanvas.width = 160;
+        this.waveCanvas.height = 100;
+        this.waveCtx = this.waveCanvas.getContext('2d');
+      }
+    },
+    triggerInspiral() {
+      if (this.phaseState === 'merged') { this.init(); }
+      this.inspiralActive = true;
+      toast('Gravitational radiation inspiral accelerated!', 'info');
+    },
+    launchStar(x, y, vx, vy) {
+      this.stars.push({ x, y, vx, vy, trail: [], alive: true, age: 0 });
+      if (this.stars.length > 10) this.stars.shift();
+      completeQuest('gw_slingshot', '3rd star slingshot test launched');
+    },
+    step(dt) {
+      const mTot = this.m1 + this.m2;
+      const chirp = Math.pow(this.m1 * this.m2, 0.6) / Math.pow(mTot, 0.2);
+
+      if (this.phaseState === 'inspiral') {
+        const omega = 1.15 * Math.pow(135 / Math.max(22, this.sep), 1.5);
+        this.phase += omega * dt;
+
+        // Radiate gravitational energy → inspiral
+        const shrinkRate = (this.inspiralActive ? 34 : 3.2) * Math.pow(135 / Math.max(24, this.sep), 2.3);
+        this.sep = Math.max(18, this.sep - shrinkRate * dt);
+
+        const amp = clamp(Math.pow(135 / Math.max(20, this.sep), 1.25) * 0.24 * (chirp / 28), 0.08, 1.0);
+        const h = amp * Math.cos(2 * this.phase);
+        this.lastStrain = h;
+        this.strainHistory.push(h);
+        if (this.strainHistory.length > 160) this.strainHistory.shift();
+
+        if (this.sep <= 21) {
+          this.phaseState = 'merged';
+          this.ringdownT = 0;
+          Sound.gwChirp();
+          toast(`Merger! ~${fmtNum(mTot * 0.046, 1)} M☉ radiated as pure spacetime waves!`, 'ok');
+          completeQuest('gw_merge', 'Binary BH merger & ringdown complete');
+        }
+      } else {
+        this.ringdownT += dt;
+        const h = Math.exp(-this.ringdownT * 2.2) * Math.cos(this.ringdownT * 24);
+        this.lastStrain = h;
+        this.strainHistory.push(h);
+        if (this.strainHistory.length > 160) this.strainHistory.shift();
+      }
+
+      // Compute exact BH positions for 3rd-body slingshot stars
+      const r1 = this.phaseState === 'merged' ? 0 : this.sep * (this.m2 / mTot);
+      const r2 = this.phaseState === 'merged' ? 0 : this.sep * (this.m1 / mTot);
+      const b1 = { x: Math.cos(this.phase) * r1, y: Math.sin(this.phase) * r1, m: this.m1 };
+      const b2 = { x: -Math.cos(this.phase) * r2, y: -Math.sin(this.phase) * r2, m: this.m2 };
+
+      for (let i = this.stars.length - 1; i >= 0; i--) {
+        const st = this.stars[i];
+        st.age += dt;
+        if (!st.alive || st.age > 12) { this.stars.splice(i, 1); continue; }
+        const bodies = this.phaseState === 'merged' ? [{ x: 0, y: 0, m: mTot * 0.95 }] : [b1, b2];
+        for (const b of bodies) {
+          const dx = b.x - st.x, dy = b.y - st.y;
+          const r = Math.hypot(dx, dy);
+          if (r < 14 + b.m * 0.35) { st.alive = false; Sound.swallow(); break; }
+          const acc = (b.m * 55000) / (r * r + 140);
+          st.vx += (dx / r) * acc * dt;
+          st.vy += (dy / r) * acc * dt;
+        }
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.trail.push({ x: st.x, y: st.y });
+        if (st.trail.length > 75) st.trail.shift();
+      }
+    },
+    draw(cx, cy, zoom) {
+      drawBackground(cx, cy, 0.4, 28 * zoom);
+
+      // Render smooth real-time quadrupole gravitational wave spiral field on offscreen buffer
+      const wc = this.waveCtx;
+      const ww = this.waveCanvas.width, wh = this.waveCanvas.height;
+      const img = wc.createImageData(ww, wh);
+      const d = img.data;
+      const mTot = this.m1 + this.m2;
+      const qAsym = (this.m1 * this.m2) / (mTot * mTot) * 4;
+      const ampBase = this.phaseState === 'merged'
+        ? Math.exp(-this.ringdownT * 1.45) * 0.95
+        : clamp(0.32 + (135 - this.sep) / 145 * 0.68, 0.25, 1.0) * qAsym;
+      const freqWave = this.phaseState === 'merged' ? 0.24 : clamp(0.085 + (135 - this.sep) * 0.0012, 0.08, 0.26);
+      const phaseRef = this.phaseState === 'merged' ? this.phase + this.ringdownT * 14 : this.phase;
+
+      for (let py = 0; py < wh; py++) {
+        for (let px = 0; px < ww; px++) {
+          const sx = (px / ww) * state.width - cx;
+          const sy = (py / wh) * state.height - cy;
+          const r = Math.hypot(sx, sy) / zoom;
+          const th = Math.atan2(sy, sx);
+          const wave = Math.cos(2 * (th - phaseRef) + r * freqWave);
+          const falloff = ampBase * (125 / (r + 75));
+          const v = clamp(wave * falloff, -1, 1);
+          const idx = (py * ww + px) * 4;
+          if (v > 0) {
+            d[idx] = Math.round(68 * Math.pow(v, 0.85));
+            d[idx + 1] = Math.round(205 * Math.pow(v, 0.82));
+            d[idx + 2] = Math.round(255 * Math.pow(v, 0.8));
+            d[idx + 3] = Math.round(clamp(v * 205, 0, 175));
+          } else {
+            const nv = -v;
+            d[idx] = Math.round(250 * Math.pow(nv, 0.82));
+            d[idx + 1] = Math.round(108 * Math.pow(nv, 0.85));
+            d[idx + 2] = Math.round(138 * Math.pow(nv, 0.85));
+            d[idx + 3] = Math.round(clamp(nv * 175, 0, 145));
+          }
+        }
+      }
+      wc.putImageData(img, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.waveCanvas, 0, 0, state.width, state.height);
+      ctx.restore();
+
+      // Draw black holes & passing stars
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      if (this.phaseState === 'inspiral') {
+        const r1 = this.sep * (this.m2 / mTot);
+        const r2 = this.sep * (this.m1 / mTot);
+        const b1 = { x: Math.cos(this.phase) * r1, y: Math.sin(this.phase) * r1, rad: 10 + Math.sqrt(this.m1) * 2.1, m: this.m1 };
+        const b2 = { x: -Math.cos(this.phase) * r2, y: -Math.sin(this.phase) * r2, rad: 10 + Math.sqrt(this.m2) * 2.1, m: this.m2 };
+
+        // Faint inspiral track circle
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, r1, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r2, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (const b of [b1, b2]) {
+          const halo = ctx.createRadialGradient(b.x, b.y, b.rad * 0.85, b.x, b.y, b.rad * 2.6);
+          halo.addColorStop(0, 'rgba(255, 198, 120, 0.65)');
+          halo.addColorStop(0.45, 'rgba(251, 113, 133, 0.16)');
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.rad * 2.6, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#02040a';
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.rad, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 224, 165, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(235, 244, 255, 0.78)';
+          ctx.font = '10.5px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Math.round(b.m)} M☉`, b.x, b.y + b.rad + 14);
+        }
+      } else {
+        // Remnant BH with ringdown shimmer
+        const remM = mTot * 0.954;
+        const rad = 14 + Math.sqrt(remM) * 2.15 + Math.exp(-this.ringdownT * 2.4) * Math.sin(this.ringdownT * 26) * 4;
+        const halo = ctx.createRadialGradient(0, 0, rad * 0.85, 0, 0, rad * 3.4);
+        halo.addColorStop(0, 'rgba(125, 211, 252, 0.75)');
+        halo.addColorStop(0.35, 'rgba(245, 176, 65, 0.25)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 3.4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#02040a';
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(8, rad), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(145, 232, 255, 0.95)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.fillStyle = '#eaf8ff';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Remnant ${fmtNum(remM, 1)} M☉`, 0, rad + 18);
+      }
+
+      // 3rd-body slingshot stars
+      for (const st of this.stars) {
+        if (!st.alive) continue;
+        ctx.strokeStyle = 'rgba(255, 238, 170, 0.6)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        st.trail.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+        ctx.fillStyle = '#fff5cc';
+        ctx.beginPath(); ctx.arc(st.x, st.y, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    },
+    getMetrics() {
+      const mTot = this.m1 + this.m2;
+      const chirp = Math.pow(this.m1 * this.m2, 0.6) / Math.pow(mTot, 0.2);
+      const q = Math.min(this.m1, this.m2) / Math.max(this.m1, this.m2);
+      const fOrb = this.phaseState === 'merged' ? 0 : 12 * Math.pow(135 / Math.max(20, this.sep), 1.5);
+      const fGW = this.phaseState === 'merged' ? 250 * Math.exp(-this.ringdownT * 0.6) : 2 * fOrb;
+      const radE = mTot * 0.046 * (4 * q / Math.pow(1 + q, 2));
+      return [
+        { k: 'Chirp Mass ℳ', v: fmtNum(chirp, 1), u: 'M☉' },
+        { k: 'Mass Ratio q', v: fmtNum(q, 2), u: '' },
+        { k: 'GW Frequency', v: fmtNum(fGW, 1), u: 'Hz' },
+        { k: 'Stage', v: this.phaseState === 'merged' ? 'Ringdown' : (this.sep < 55 ? 'Merger' : 'Inspiral'), u: '' },
+        { k: 'Energy Radiated', v: fmtNum(radE, 2), u: 'M☉c²' },
+        { k: 'Remnant Mass', v: fmtNum(mTot - radE, 1), u: 'M☉' },
+        { k: 'Live Strain h', v: fmtNum(this.lastStrain, 2), u: '×10⁻²¹' },
+        { k: 'Orbital Sep', v: fmtNum(this.sep * 11, 0), u: 'km' },
+      ];
+    },
+    getChips() {
+      const mTot = this.m1 + this.m2;
+      const fGW = this.phaseState === 'merged' ? 250 : 24 * Math.pow(135 / Math.max(20, this.sep), 1.5);
+      return [
+        ['Total', `${Math.round(mTot)} M☉`],
+        ['f_GW', `${fmtNum(fGW, 0)} Hz`],
+        ['Phase', this.phaseState === 'merged' ? 'Ringdown' : 'Inspiral'],
+      ];
+    }
+  };
+
+  /* ────────── 5D. PLANETARY ORBIT & GRAVITY WELL (Kepler / N-Body) ────────── */
+  const ORB = {
+    starMass: 1.0, // M☉
+    nbody: false,
+    showGrid: true,
+    showHZ: true,
+    showVectors: true,
+    bodies: [],
+    init() {
+      this.bodies = [];
+      const presets = [
+        { name: 'Inner', r: 92, e: 0.04, color: '#a8b3c2', rad: 4.5, type: 'planet' },
+        { name: 'Terra', r: 155, e: 0.02, color: '#4ea8de', rad: 6.5, type: 'planet' },
+        { name: 'Crimson', r: 225, e: 0.14, color: '#e07a5f', rad: 5.5, type: 'planet' },
+        { name: 'Halley', r: 255, e: 0.62, color: '#a5f3fc', rad: 3.8, type: 'comet' },
+      ];
+      const gm = this.GM();
+      for (const p of presets) {
+        const ang = Math.random() * Math.PI * 2;
+        const rStart = p.r;
+        // Vis-viva for chosen eccentricity at perihelion/aphelion
+        const a = p.type === 'comet' ? rStart / (1 + p.e) : rStart;
+        const speed = Math.sqrt(gm * (2 / rStart - 1 / a));
+        this.bodies.push({
+          name: p.name, type: p.type, color: p.color, rad: p.rad,
+          x: Math.cos(ang) * rStart, y: Math.sin(ang) * rStart,
+          vx: -Math.sin(ang) * speed, vy: Math.cos(ang) * speed,
+          trail: [], mass: 0.002 * p.rad,
+        });
+      }
+    },
+    GM() { return 4.2e6 * this.starMass; },
+    luminosity() { return Math.pow(this.starMass, 3.5); },
+    hzRangePx() {
+      // 1 AU = 155 px
+      const sqrtL = Math.sqrt(this.luminosity());
+      return { inner: 155 * 0.95 * sqrtL, outer: 155 * 1.67 * sqrtL };
+    },
+    launchBody(x, y, vx, vy, type = 'planet') {
+      const palette = ['#6ee7b7', '#93c5fd', '#fcd34d', '#f9a8d4', '#fda4af'];
+      const color = type === 'comet' ? '#a5f3fc' : palette[this.bodies.length % palette.length];
+      this.bodies.push({
+        name: type === 'comet' ? `C-${this.bodies.length + 1}` : `P-${this.bodies.length + 1}`,
+        type, color, rad: type === 'comet' ? 4 : 6,
+        x, y, vx, vy, trail: [], mass: type === 'comet' ? 0.002 : 0.015,
+        userCreated: true,
+      });
+      if (this.bodies.length > 20) this.bodies.shift();
+      // Check trajectory energy
+      const r = Math.hypot(x, y);
+      const v2 = vx * vx + vy * vy;
+      const specE = 0.5 * v2 - this.GM() / Math.max(20, r);
+      if (specE >= 0) completeQuest('orb_escape', 'Hyperbolic escape orbit launched');
+      else completeQuest('orb_launch', 'Custom closed orbit created');
+    },
+    predictPath(x, y, vx, vy) {
+      const pts = [];
+      let px = x, py = y, pvx = vx, pvy = vy;
+      const gm = this.GM();
+      const dt = 0.016;
+      for (let i = 0; i < 160; i++) {
+        pts.push({ x: px, y: py });
+        const r = Math.hypot(px, py);
+        if (r < 24) break;
+        const a = -gm / (r * r);
+        pvx += a * (px / r) * dt;
+        pvy += a * (py / r) * dt;
+        px += pvx * dt;
+        py += pvy * dt;
+      }
+      return pts;
+    },
+    step(dt) {
+      if (this.starMass >= 1.8) completeQuest('orb_star', 'High-mass star expanded habitable zone');
+      const gm = this.GM();
+      const hz = this.hzRangePx();
+      const sub = 5;
+      const h = dt / sub;
+      for (let s = 0; s < sub; s++) {
+        for (let i = this.bodies.length - 1; i >= 0; i--) {
+          const b = this.bodies[i];
+          const r = Math.hypot(b.x, b.y);
+          if (r < 22 + this.starMass * 6) {
+            this.bodies.splice(i, 1);
+            Sound.swallow();
+            continue;
+          }
+          let ax = (-gm * b.x) / (r * r * r);
+          let ay = (-gm * b.y) / (r * r * r);
+          if (this.nbody) {
+            for (let j = 0; j < this.bodies.length; j++) {
+              if (i === j) continue;
+              const o = this.bodies[j];
+              const dx = o.x - b.x, dy = o.y - b.y;
+              const d2 = dx * dx + dy * dy + 160;
+              const d = Math.sqrt(d2);
+              const pull = (gm * o.mass * 2.5) / d2;
+              ax += pull * (dx / d);
+              ay += pull * (dy / d);
+            }
+          }
+          b.vx += ax * h;
+          b.vy += ay * h;
+          b.x += b.vx * h;
+          b.y += b.vy * h;
+        }
+      }
+      for (const b of this.bodies) {
+        const r = Math.hypot(b.x, b.y);
+        if (b.userCreated && b.type === 'planet' && r >= hz.inner && r <= hz.outer) {
+          completeQuest('orb_hz', 'Planet inside the Habitable Zone');
+        }
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 140) b.trail.shift();
+      }
+    },
+    draw(cx, cy, zoom) {
+      drawBackground(cx, cy, 0.15, 18 * zoom);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      // Warped spacetime rubber-sheet grid
+      if (this.showGrid) {
+        const wellDepth = 36 + this.starMass * 26;
+        ctx.strokeStyle = 'rgba(86, 204, 242, 0.16)';
+        ctx.lineWidth = 1 / Math.sqrt(zoom);
+        for (let i = -7; i <= 7; i++) {
+          ctx.beginPath();
+          for (let j = -7; j <= 7; j += 0.35) {
+            const x = i * 54, y = j * 54;
+            const r = Math.hypot(x, y);
+            const sink = (wellDepth * 130) / (r + 58);
+            const px = x;
+            const py = y * 0.78 + sink * 0.35;
+            if (j === -7) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.beginPath();
+          for (let j = -7; j <= 7; j += 0.35) {
+            const x = j * 54, y = i * 54;
+            const r = Math.hypot(x, y);
+            const sink = (wellDepth * 130) / (r + 58);
+            const px = x;
+            const py = y * 0.78 + sink * 0.35;
+            if (j === -7) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Conservative Liquid-Water Habitable Zone ring
+      if (this.showHZ) {
+        const hz = this.hzRangePx();
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.outer, 0, Math.PI * 2);
+        ctx.arc(0, 0, hz.inner, 0, Math.PI * 2, true);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.11)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(0, 0, hz.inner, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, hz.outer, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(110, 231, 183, 0.85)';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Habitable Zone', hz.inner * 0.72 + 12, -hz.inner * 0.72 - 8);
+        ctx.restore();
+      }
+
+      // Host Star (color shifts physically with mass! Red Dwarf → G-type → Blue Giant)
+      const starR = 18 + Math.pow(this.starMass, 0.45) * 9;
+      let coreC = '#fff7e0', midC = '#f5b041', edgeC = 'rgba(245, 130, 32, 0)';
+      if (this.starMass < 0.65) { coreC = '#ffe0c2'; midC = '#e86a38'; edgeC = 'rgba(210,60,25,0)'; }
+      else if (this.starMass > 1.45) { coreC = '#ffffff'; midC = '#7dd3fc'; edgeC = 'rgba(56,189,248,0)'; }
+
+      const sg = ctx.createRadialGradient(0, 0, starR * 0.25, 0, 0, starR * 2.9);
+      sg.addColorStop(0, coreC);
+      sg.addColorStop(0.32, midC);
+      sg.addColorStop(1, edgeC);
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, starR * 2.9, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = coreC;
+      ctx.beginPath(); ctx.arc(0, 0, starR, 0, Math.PI * 2); ctx.fill();
+
+      // Orbiting Bodies
+      const hz = this.hzRangePx();
+      for (const b of this.bodies) {
+        if (b.trail.length > 1) {
+          ctx.beginPath();
+          b.trail.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.strokeStyle = b.color + '66';
+          ctx.lineWidth = b.type === 'comet' ? 1.2 : 1.7;
+          ctx.stroke();
+        }
+        // Comet solar-wind tail always points away from the host star!
+        if (b.type === 'comet') {
+          const r = Math.hypot(b.x, b.y) || 1;
+          const tailLen = clamp(6800 / r, 16, 86);
+          const tx = b.x + (b.x / r) * tailLen;
+          const ty = b.y + (b.y / r) * tailLen;
+          const tg = ctx.createLinearGradient(b.x, b.y, tx, ty);
+          tg.addColorStop(0, 'rgba(165, 243, 252, 0.72)');
+          tg.addColorStop(1, 'rgba(165, 243, 252, 0)');
+          ctx.strokeStyle = tg;
+          ctx.lineWidth = 4.2;
+          ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(tx, ty); ctx.stroke();
+        }
+
+        // Velocity & Gravity Force vectors
+        if (this.showVectors) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.vx * 0.14, b.y + b.vy * 0.14); ctx.stroke();
+          const r = Math.hypot(b.x, b.y) || 1;
+          const fLen = clamp(5000 / r, 10, 44);
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.65)';
+          ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - (b.x / r) * fLen, b.y - (b.y / r) * fLen); ctx.stroke();
+        }
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.rad, 0, Math.PI * 2); ctx.fill();
+        const rPx = Math.hypot(b.x, b.y);
+        if (b.type === 'planet' && rPx >= hz.inner && rPx <= hz.outer) {
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.rad + 4, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    },
+    getMetrics() {
+      const L = this.luminosity();
+      const hz = this.hzRangePx();
+      const p0 = this.bodies[0];
+      let aAU = 1, e = 0, vKms = 29.8, tYr = 1;
+      if (p0) {
+        const r = Math.hypot(p0.x, p0.y);
+        const v2 = p0.vx * p0.vx + p0.vy * p0.vy;
+        const gm = this.GM();
+        const aPx = 1 / Math.max(1e-6, 2 / r - v2 / gm);
+        aAU = clamp(aPx / 155, 0.1, 99);
+        const h = p0.x * p0.vy - p0.y * p0.vx;
+        e = Math.sqrt(Math.max(0, 1 + (2 * (0.5 * v2 - gm / r) * h * h) / (gm * gm)));
+        tYr = Math.sqrt(Math.pow(aAU, 3) / this.starMass);
+        vKms = 29.78 * Math.sqrt(this.starMass / Math.max(0.1, r / 155));
+      }
+      return [
+        { k: 'Star Mass', v: fmtNum(this.starMass, 2), u: 'M☉' },
+        { k: 'Luminosity', v: fmtSci(L, 2), u: 'L☉' },
+        { k: 'HZ Inner / Outer', v: `${fmtNum(hz.inner / 155, 2)}–${fmtNum(hz.outer / 155, 2)}`, u: 'AU' },
+        { k: 'Orbiting Bodies', v: `${this.bodies.length}`, u: '' },
+        { k: 'P1 Period T', v: fmtNum(tYr, 2), u: 'yr' },
+        { k: 'P1 Speed v', v: fmtNum(vKms, 1), u: 'km/s' },
+        { k: 'P1 Eccentricity', v: fmtNum(e, 2), u: '' },
+        { k: 'N-Body Mode', v: this.nbody ? 'ON' : 'OFF', u: '' },
+      ];
+    },
+    getChips() {
+      return [
+        ['Star', `${fmtNum(this.starMass, 2)} M☉`],
+        ['L', `${fmtNum(this.luminosity(), 2)} L☉`],
+        ['Bodies', `${this.bodies.length}`],
+      ];
+    }
+  };
+
+  /* ────────── 5E. SUPERNOVA & REMNANT ────────── */
+  const SN = {
+    progMass: 16,      // solar masses (8..40; >= 20 forms a Black Hole!)
+    stage: 'fusion',   // 'fusion' | 'collapse' | 'bounce' | 'nebula'
+    stageT: 0,
+    shockR: 0,
+    ejecta: [],
+    clouds: [],
+    lightCurve: new Array(160).fill(0.05),
+    remnantType: 'pulsar',
+    init() {
+      this.stage = 'fusion';
+      this.stageT = 0;
+      this.shockR = 0;
+      this.ejecta = [];
+      this.lightCurve.fill(0.05);
+      this.remnantType = this.progMass >= 20 ? 'blackhole' : 'pulsar';
+      this.clouds = [
+        { x: 185, y: -90, r: 22, compressed: false, glow: 0 },
+        { x: -195, y: 78, r: 26, compressed: false, glow: 0 },
+      ];
+    },
+    detonate() {
+      this.stage = 'collapse';
+      this.stageT = 0;
+      this.shockR = 0;
+      this.ejecta = [];
+      this.remnantType = this.progMass >= 20 ? 'blackhole' : 'pulsar';
+      toast(`Core collapse initiated for ${Math.round(this.progMass)} M☉ star!`, 'warn');
+      completeQuest('sn_boom', 'Supernova core collapse triggered');
+      if (this.progMass >= 20) completeQuest('sn_bh', 'Black hole forged via massive supernova');
+    },
+    dropCloud(x, y) {
+      this.clouds.push({ x, y, r: 20 + Math.random() * 14, compressed: false, glow: 0 });
+      if (this.clouds.length > 12) this.clouds.shift();
+      Sound.ping(280, 0.08, 'sine', 0.12);
+    },
+    step(dt) {
+      this.stageT += dt;
+      let lum = 0.06;
+
+      if (this.stage === 'fusion') {
+        lum = 0.06 + 0.01 * Math.sin(this.stageT * 4);
+      } else if (this.stage === 'collapse') {
+        lum = 0.04;
+        if (this.stageT >= 0.72) {
+          this.stage = 'bounce';
+          this.stageT = 0;
+          this.shockR = 18;
+          Sound.shockBoom();
+          for (let i = 0; i < 160; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const spd = 85 + Math.random() * 195;
+            const palettes = ['#ffecd1', '#ffb76b', '#ff6f59', '#67e8f9', '#fb7185'];
+            this.ejecta.push({
+              x: Math.cos(a) * 14, y: Math.sin(a) * 14,
+              vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+              r: 2 + Math.random() * 5,
+              color: palettes[Math.floor(Math.random() * palettes.length)],
+              alpha: 0.9,
+            });
+          }
+        }
+      } else if (this.stage === 'bounce') {
+        this.shockR += 210 * dt;
+        lum = clamp(Math.exp(-this.stageT * 0.55) * 1.25, 0.08, 1.25);
+        for (const p of this.ejecta) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 1 - dt * 0.25;
+          p.vy *= 1 - dt * 0.25;
+          p.alpha = Math.max(0.18, p.alpha - dt * 0.14);
+        }
+        // Check dust cloud shock compression!
+        for (const c of this.clouds) {
+          const d = Math.hypot(c.x, c.y);
+          if (!c.compressed && d <= this.shockR + c.r * 0.5) {
+            c.compressed = true;
+            c.glow = 1.0;
+            Sound.ping(500, 0.14, 'triangle', 0.18);
+            completeQuest('sn_cloud', 'Interstellar cloud shock-compressed');
+          }
+          if (c.compressed) c.glow = Math.max(0.25, c.glow - dt * 0.2);
+        }
+        if (this.shockR > 310) {
+          this.stage = 'nebula';
+        }
+      } else if (this.stage === 'nebula') {
+        this.shockR += 18 * dt;
+        lum = clamp(0.16 * Math.exp(-(this.stageT - 1.5) * 0.12), 0.04, 0.2);
+        for (const p of this.ejecta) {
+          p.x += p.vx * dt * 0.25;
+          p.y += p.vy * dt * 0.25;
+        }
+      }
+
+      this.lightCurve.push(lum);
+      if (this.lightCurve.length > 160) this.lightCurve.shift();
+    },
+    draw(cx, cy, zoom) {
+      drawBackground(cx, cy, 0.1, 16 * zoom);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      // Ambient interstellar dust clouds
+      for (const c of this.clouds) {
+        const cg = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r * (c.compressed ? 1.5 : 1));
+        if (c.compressed) {
+          cg.addColorStop(0, `rgba(255, 240, 180, ${0.85 * c.glow})`);
+          cg.addColorStop(0.5, `rgba(86, 204, 242, ${0.42 * c.glow})`);
+          cg.addColorStop(1, 'rgba(0,0,0,0)');
+        } else {
+          cg.addColorStop(0, 'rgba(130, 155, 188, 0.35)');
+          cg.addColorStop(1, 'rgba(80, 100, 130, 0)');
+        }
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r * (c.compressed ? 1.5 : 1), 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (this.stage === 'fusion' || this.stage === 'collapse') {
+        const shrink = this.stage === 'collapse' ? clamp(1 - this.stageT * 1.15, 0.22, 1) : 1 + Math.sin(this.stageT * 3.5) * 0.025;
+        const baseR = (76 + this.progMass * 1.45) * shrink;
+
+        // Outer envelope glow
+        const eg = ctx.createRadialGradient(0, 0, baseR * 0.3, 0, 0, baseR * 1.7);
+        eg.addColorStop(0, 'rgba(255, 148, 72, 0.85)');
+        eg.addColorStop(0.55, 'rgba(220, 62, 38, 0.28)');
+        eg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath(); ctx.arc(0, 0, baseR * 1.7, 0, Math.PI * 2); ctx.fill();
+
+        // Onion-shell massive star interior cutaway
+        const shells = [
+          { f: 1.0, c: '#c2410c', label: 'H envelope' },
+          { f: 0.78, c: '#ea580c', label: 'He' },
+          { f: 0.58, c: '#f59e0b', label: 'C / O' },
+          { f: 0.38, c: '#fde68a', label: 'Si' },
+          { f: 0.20, c: '#e2e8f0', label: 'Fe core' },
+        ];
+        for (const s of shells) {
+          ctx.fillStyle = s.c;
+          ctx.beginPath(); ctx.arc(0, 0, baseR * s.f, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        if (state.mode === 'explore' && this.stage === 'fusion') {
+          ctx.fillStyle = 'rgba(240, 246, 255, 0.85)';
+          ctx.font = '10.5px ui-monospace, monospace';
+          for (const s of shells) {
+            ctx.fillText(s.label, baseR * s.f * 0.72 + 12, -baseR * s.f * 0.45);
+          }
+        }
+      } else {
+        // Supernova shock front + Rayleigh-Taylor filament ejecta
+        const nebG = ctx.createRadialGradient(0, 0, this.shockR * 0.2, 0, 0, this.shockR * 1.15);
+        nebG.addColorStop(0, 'rgba(103, 232, 249, 0.14)');
+        nebG.addColorStop(0.68, 'rgba(251, 113, 133, 0.24)');
+        nebG.addColorStop(0.92, 'rgba(255, 198, 120, 0.38)');
+        nebG.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = nebG;
+        ctx.beginPath(); ctx.arc(0, 0, this.shockR * 1.15, 0, Math.PI * 2); ctx.fill();
+
+        for (const p of this.ejecta) {
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = `rgba(220, 246, 255, ${clamp(0.85 - this.shockR / 460, 0.15, 0.85)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, this.shockR, 0, Math.PI * 2); ctx.stroke();
+
+        // Central compact remnant!
+        if (this.remnantType === 'blackhole') {
+          ctx.fillStyle = '#010206';
+          ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f5b041';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          const pulse = 1 + Math.sin(state.time * 16) * 0.18;
+          const ng = ctx.createRadialGradient(0, 0, 2, 0, 0, 24 * pulse);
+          ng.addColorStop(0, '#ffffff');
+          ng.addColorStop(0.4, '#56ccf2');
+          ng.addColorStop(1, 'rgba(86,204,242,0)');
+          ctx.fillStyle = ng;
+          ctx.beginPath(); ctx.arc(0, 0, 24 * pulse, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    },
+    getMetrics() {
+      const rem = this.progMass >= 20 ? 'Black Hole' : 'Neutron Star';
+      const shockV = this.stage === 'bounce' ? 14500 : this.stage === 'nebula' ? 3200 : 0;
+      const peakL = this.stage === 'bounce' ? 4.5e9 : this.stage === 'nebula' ? 2e7 : 3e4;
+      const neut = this.stage === 'collapse' || (this.stage === 'bounce' && this.stageT < 0.8) ? 3e53 : 1e46;
+      return [
+        { k: 'Progenitor Mass', v: fmtNum(this.progMass, 1), u: 'M☉' },
+        { k: 'Stage', v: this.stage.toUpperCase(), u: '' },
+        { k: 'Shock Velocity', v: fmtNum(shockV, 0), u: 'km/s' },
+        { k: 'Luminosity', v: fmtSci(peakL, 1), u: 'L☉' },
+        { k: 'Neutrino Burst', v: fmtSci(neut, 1), u: 'erg' },
+        { k: 'Ejecta Mass', v: fmtNum(Math.max(0, this.progMass - (this.progMass >= 20 ? 5.5 : 1.4)), 1), u: 'M☉' },
+        { k: 'Remnant', v: rem, u: '' },
+        { k: 'Clouds Shocked', v: `${this.clouds.filter(c => c.compressed).length}/${this.clouds.length}`, u: '' },
+      ];
+    },
+    getChips() {
+      return [
+        ['M_prog', `${Math.round(this.progMass)} M☉`],
+        ['Stage', this.stage],
+        ['→', this.progMass >= 20 ? 'Black Hole' : 'Pulsar'],
+      ];
+    }
+  };
+
+  /* ────────── 5F. QUASAR / ACTIVE GALAXY (AGN) ────────── */
+  const QN = {
+    logMass: 8.5,      // 10^6 to 10^10 M☉
+    eddRatio: 0.45,    // L / L_Edd
+    viewAngleDeg: 38,  // 5° Blazar → 38° Quasar → 85° Radio Galaxy
+    beta: 0.96,        // intrinsic jet speed v/c
+    knots: [],
+    clouds: [],
+    spiral: [],
+    flare: 0,
+    init() {
+      this.knots = [];
+      this.clouds = [];
+      this.spiral = [];
+      this.flare = 0;
+      for (let i = 0; i < 200; i++) {
+        this.spiral.push({
+          r: 22 + Math.pow(Math.random(), 1.25) * 140,
+          a: Math.random() * Math.PI * 2,
+          s: 1 + Math.random() * 2.5,
+          t: Math.random(),
+        });
+      }
+      // Seed initial relativistic knots
+      for (let k = 0; k < 4; k++) {
+        this.knots.push({ s: k % 2 ? 1 : -1, dist: 30 + k * 55, speed: 120 + Math.random() * 50, size: 7 + Math.random() * 5, alpha: 0.85 });
+      }
+    },
+    feedCloud(x, y) {
+      this.clouds.push({ x, y, r: 12, life: 1 });
+      Sound.ping(250, 0.14, 'triangle', 0.18);
+      completeQuest('qn_feed', 'Gas cloud fed into AGN torus');
+    },
+    outburst() {
+      this.flare = 1.4;
+      for (let s = -1; s <= 1; s += 2) {
+        this.knots.push({ s, dist: 16, speed: 210, size: 12, alpha: 1 });
+      }
+      Sound.shockBoom();
+      toast('AGN Eddington flare — superluminal jet knots launched!', 'ok');
+    },
+    betaApp() {
+      const th = (this.viewAngleDeg * Math.PI) / 180;
+      return (this.beta * Math.sin(th)) / (1 - this.beta * Math.cos(th));
+    },
+    step(dt) {
+      if (this.viewAngleDeg <= 20) completeQuest('qn_blazar', 'Blazar viewing angle reached');
+      if (this.betaApp() > 3.0) completeQuest('qn_super', 'Superluminal β_app > 3c achieved');
+      this.flare = Math.max(0, this.flare - dt * 0.45);
+
+      for (const sp of this.spiral) {
+        sp.a += (1.8 / Math.sqrt(sp.r / 20)) * dt * (0.7 + this.eddRatio);
+      }
+
+      // Clouds spiral into core & launch fresh jet knots
+      for (let i = this.clouds.length - 1; i >= 0; i--) {
+        const c = this.clouds[i];
+        const r = Math.hypot(c.x, c.y);
+        if (r < 22) {
+          this.clouds.splice(i, 1);
+          this.outburst();
+          continue;
+        }
+        const dx = -c.x / r, dy = -c.y / r;
+        c.x += (dx * 95 - dy * 80) * dt;
+        c.y += (dy * 95 + dx * 80) * dt;
+      }
+
+      // Spawn periodic knots based on Eddington ratio
+      if (Math.random() < dt * (0.55 + this.eddRatio * 1.4)) {
+        const s = Math.random() < 0.5 ? 1 : -1;
+        this.knots.push({ s, dist: 16, speed: 125 + this.eddRatio * 90, size: 6 + this.eddRatio * 6, alpha: 0.9 });
+      }
+      for (let i = this.knots.length - 1; i >= 0; i--) {
+        const k = this.knots[i];
+        k.dist += k.speed * dt;
+        k.alpha -= dt * 0.34;
+        if (k.alpha <= 0 || k.dist > 370) this.knots.splice(i, 1);
+      }
+    },
+    draw(cx, cy, zoom) {
+      drawBackground(cx, cy, 0.3, 24 * zoom);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(zoom, zoom);
+
+      const thRad = (this.viewAngleDeg * Math.PI) / 180;
+      const diskTilt = clamp(Math.cos(thRad), 0.14, 0.95);
+      const jetProj = Math.sin(thRad);
+      const blazarBoost = clamp(1 / (1 - this.beta * Math.cos(thRad)) * 0.18, 0.25, 2.2);
+
+      // Twin relativistic jets (shorter in projection as we look down the barrel into a Blazar!)
+      const jetLen = (240 + this.eddRatio * 120) * (0.35 + jetProj * 0.65);
+      for (const s of [-1, 1]) {
+        const jAlpha = clamp((s === -1 ? 0.55 : 0.32) * (0.6 + this.eddRatio) + this.flare * 0.3, 0.12, 0.95);
+        const jg = ctx.createLinearGradient(0, 0, 0, s * jetLen);
+        jg.addColorStop(0, `rgba(186, 236, 255, ${jAlpha})`);
+        jg.addColorStop(0.45, `rgba(56, 189, 248, ${jAlpha * 0.45})`);
+        jg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = jg;
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(-26 - jetProj * 18, s * jetLen);
+        ctx.lineTo(26 + jetProj * 18, s * jetLen);
+        ctx.lineTo(6, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Relativistic plasma knots racing up jets
+      for (const k of this.knots) {
+        const y = k.s * k.dist * (0.32 + jetProj * 0.68);
+        const x = (k.s * Math.sin(k.dist * 0.02) * 3);
+        const kg = ctx.createRadialGradient(x, y, 1, x, y, k.size * 1.9);
+        kg.addColorStop(0, `rgba(255, 255, 255, ${k.alpha})`);
+        kg.addColorStop(0.45, `rgba(125, 211, 252, ${k.alpha * 0.65})`);
+        kg.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = kg;
+        ctx.beginPath(); ctx.arc(x, y, k.size * 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Swirling dusty torus & accretion disk
+      for (const sp of this.spiral) {
+        const x = Math.cos(sp.a) * sp.r;
+        const y = Math.sin(sp.a) * sp.r * diskTilt;
+        const heat = clamp(1 - sp.r / 155, 0, 1);
+        const R = Math.round(lerp(180, 255, heat));
+        const G = Math.round(lerp(82, 230, heat));
+        const B = Math.round(lerp(36, 165, heat * heat));
+        ctx.fillStyle = `rgba(${R},${G},${B},${0.22 + heat * 0.52})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, sp.s * 2.2, sp.s * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Infalling molecular gas clouds
+      for (const c of this.clouds) {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Blinding Blazar / Quasar core corona
+      const coreR = clamp((28 + this.eddRatio * 30 + this.flare * 30) * blazarBoost, 22, 130);
+      const cg = ctx.createRadialGradient(0, 0, 4, 0, 0, coreR);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.28, this.viewAngleDeg <= 22 ? 'rgba(186, 236, 255, 0.95)' : 'rgba(255, 224, 150, 0.9)');
+      cg.addColorStop(0.65, 'rgba(56, 189, 248, 0.28)');
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(0, 0, coreR, 0, Math.PI * 2); ctx.fill();
+
+      // Tiny inner SMBH shadow
+      ctx.fillStyle = '#020409';
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    },
+    getMetrics() {
+      const m = Math.pow(10, this.logMass);
+      const lEdd = 3.2e4 * m; // L☉
+      const lBol = lEdd * this.eddRatio;
+      const rsAU = (2 * G_MSUN_KM * m) / 1.496e8;
+      const bApp = this.betaApp();
+      const agnClass = this.viewAngleDeg <= 20 ? 'Blazar' : this.viewAngleDeg <= 60 ? 'Quasar' : 'Radio Galaxy';
+      return [
+        { k: 'SMBH Mass', v: fmtSci(m, 1), u: 'M☉' },
+        { k: 'Schwarzschild r_s', v: rsAU < 0.01 ? fmtSci(rsAU, 2) : fmtNum(rsAU, 2), u: 'AU' },
+        { k: 'Eddington Ratio', v: fmtNum(this.eddRatio, 2), u: 'L/L_Edd' },
+        { k: 'Luminosity', v: fmtSci(lBol, 1), u: 'L☉' },
+        { k: 'Viewing Angle θ', v: `${Math.round(this.viewAngleDeg)}°`, u: '' },
+        { k: 'Apparent Speed', v: `${fmtNum(bApp, 2)} c`, u: bApp > 1 ? '(illusion!)' : '' },
+        { k: 'AGN Class', v: agnClass, u: '' },
+        { k: 'Jet Knots', v: `${this.knots.length}`, u: '' },
+      ];
+    },
+    getChips() {
+      return [
+        ['Class', this.viewAngleDeg <= 20 ? 'Blazar' : this.viewAngleDeg <= 60 ? 'Quasar' : 'Radio Gal.'],
+        ['β_app', `${fmtNum(this.betaApp(), 1)}c`],
+        ['L/L_Edd', fmtNum(this.eddRatio, 2)],
+      ];
+    }
+  };
+
+  const SCENES = { blackhole: BH, pulsar: PS, binary: GW, orbit: ORB, supernova: SN, quasar: QN };
+
+  /* ════════════════════════════════════════════════════════════════
+     6. POINTER INTERACTION & LIVE TRAJECTORY PREDICTOR
+  ════════════════════════════════════════════════════════════════ */
+  state.sheetOffsetY = 0;
+  function targetSheetOffsetY() {
+    if (window.innerWidth <= 860 && !appRoot.classList.contains('panel-collapsed')) {
+      const lp = document.getElementById('labPanel');
+      const sheetH = (lp && lp.getBoundingClientRect().height) || Math.min(window.innerHeight * 0.48, 415);
+      // Center the simulation halfway between the top of viewport and top edge of the sheet
+      return -Math.min(sheetH * 0.48, state.height * 0.28);
+    }
+    return 0;
+  }
+  function viewCenterY() {
+    return state.height * 0.5 + state.panY + state.sheetOffsetY;
+  }
+
+  function toWorld(sx, sy) {
+    const cx = state.width * 0.5 + state.panX;
+    const cy = viewCenterY();
+    return { x: (sx - cx) / state.zoom, y: (sy - cy) / state.zoom };
+  }
+
+  const activePointers = new Map();
+  let pinchState = null;
+
+  function getPinchMetrics() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return null;
+    const [a, b] = pts;
+    return {
+      dist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+      mx: (a.x + b.x) * 0.5,
+      my: (a.y + b.y) * 0.5,
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const w = toWorld(sx, sy);
+
+    activePointers.set(e.pointerId, { x: sx, y: sy });
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    // Two-finger gesture switches cleanly to pinch-to-zoom & pan
+    if (activePointers.size >= 2) {
+      state.pointer.down = false;
+      state.draggingObj = 'pinch';
+      const pm = getPinchMetrics();
+      pinchState = { dist: pm.dist, zoom: state.zoom, mx: pm.mx, my: pm.my, panX: state.panX, panY: state.panY };
+      return;
+    }
+
+    state.pointer = { down: true, sx, sy, cx: sx, cy: sy, button: e.button, shift: e.shiftKey, pointerId: e.pointerId };
+
+    if (e.button === 1 || e.shiftKey) {
+      state.draggingObj = 'pan';
+      return;
+    }
+
+    if (state.scene === 'blackhole' && state.activeTool === 'matter') {
+      BH.feedMatter(w.x, w.y);
+      haptic(10);
+      state.pointer.down = false;
+    } else if (state.scene === 'pulsar') {
+      if (state.activeTool === 'plasma') {
+        PS.injectPlasma(w.x, w.y);
+        haptic(10);
+        state.pointer.down = false;
+      } else if (state.activeTool === 'observer') {
+        PS.observerAngle = Math.atan2(w.y, w.x);
+        state.draggingObj = 'observer';
+      }
+    } else if (state.scene === 'supernova' && state.activeTool === 'cloud') {
+      SN.dropCloud(w.x, w.y);
+      haptic(10);
+      state.pointer.down = false;
+    } else if (state.scene === 'quasar') {
+      if (state.activeTool === 'cloud') {
+        QN.feedCloud(w.x, w.y);
+        haptic(10);
+        state.pointer.down = false;
+      } else if (state.activeTool === 'tilt') {
+        state.draggingObj = 'tilt';
+      }
+    } else if (state.scene === 'binary' && state.activeTool === 'drag') {
+      state.draggingObj = 'gwsep';
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: sx, y: sy });
+    }
+
+    if (state.draggingObj === 'pinch' && activePointers.size >= 2 && pinchState) {
+      const pm = getPinchMetrics();
+      const ratio = pm.dist / pinchState.dist;
+      const newZoom = clamp(pinchState.zoom * ratio, 0.36, 3.0);
+      // Anchor zoom around finger midpoint
+      const cx0 = state.width * 0.5 + pinchState.panX;
+      const cy0 = state.height * 0.5 + pinchState.panY + state.sheetOffsetY;
+      const wx = (pinchState.mx - cx0) / pinchState.zoom;
+      const wy = (pinchState.my - cy0) / pinchState.zoom;
+      state.zoom = newZoom;
+      state.panX = pm.mx - state.width * 0.5 - wx * newZoom;
+      state.panY = pm.my - state.height * 0.5 - state.sheetOffsetY - wy * newZoom;
+      return;
+    }
+
+    if (!state.pointer.down) return;
+    const dx = sx - state.pointer.cx;
+    const dy = sy - state.pointer.cy;
+    state.pointer.cx = sx;
+    state.pointer.cy = sy;
+
+    if (state.draggingObj === 'pan') {
+      state.panX += dx;
+      state.panY += dy;
+    } else if (state.draggingObj === 'observer') {
+      const w = toWorld(sx, sy);
+      PS.observerAngle = Math.atan2(w.y, w.x);
+    } else if (state.draggingObj === 'tilt') {
+      QN.viewAngleDeg = clamp(QN.viewAngleDeg + dy * 0.35, 5, 86);
+    } else if (state.draggingObj === 'gwsep') {
+      const w = toWorld(sx, sy);
+      GW.sep = clamp(Math.hypot(w.x, w.y) * 2, 28, 230);
+    }
+  });
+
+  function endPointer(e, canceled = false) {
+    activePointers.delete(e.pointerId);
+
+    if (state.draggingObj === 'pinch') {
+      if (activePointers.size < 2) {
+        pinchState = null;
+        state.draggingObj = null;
+        state.pointer.down = false;
+      }
+      return;
+    }
+
+    if (canceled || !state.pointer.down) {
+      if (activePointers.size === 0) {
+        state.pointer.down = false;
+        state.draggingObj = null;
+      }
+      return;
+    }
+
+    const s = toWorld(state.pointer.sx, state.pointer.sy);
+    const c = toWorld(state.pointer.cx, state.pointer.cy);
+    const dragDist = Math.hypot(state.pointer.cx - state.pointer.sx, state.pointer.cy - state.pointer.sy);
+    const tapThreshold = e.pointerType === 'touch' ? 14 : 8;
+
+    if (!state.draggingObj) {
+      const vx = (s.x - c.x) * 2.15;
+      const vy = (s.y - c.y) * 2.15;
+      if (state.scene === 'blackhole') {
+        if (state.activeTool === 'probe') {
+          if (dragDist < tapThreshold) {
+            const r = Math.max(BH.visualRs() * 1.8, Math.hypot(s.x, s.y));
+            const a = Math.atan2(s.y, s.x);
+            const v = Math.sqrt(BH.GM() / r) * 0.96;
+            BH.spawnProbe(Math.cos(a) * r, Math.sin(a) * r, -Math.sin(a) * v, Math.cos(a) * v, false);
+          } else {
+            BH.spawnProbe(s.x, s.y, vx, vy, false);
+          }
+          haptic(8);
+        } else if (state.activeTool === 'photon') {
+          const aimX = dragDist < tapThreshold ? -s.x : c.x - s.x;
+          const aimY = dragDist < tapThreshold ? -s.y + BH.visualRs() * 1.7 : c.y - s.y;
+          BH.spawnPhotonBundle(s.x, s.y, aimX, aimY);
+          haptic(8);
+        }
+      } else if (state.scene === 'binary' && state.activeTool === 'star') {
+        GW.launchStar(s.x, s.y, dragDist < tapThreshold ? -s.x * 0.8 : vx, dragDist < tapThreshold ? -s.y * 0.8 + 80 : vy);
+        haptic(8);
+      } else if (state.scene === 'orbit' && (state.activeTool === 'planet' || state.activeTool === 'comet')) {
+        if (dragDist < tapThreshold) {
+          const r = Math.max(60, Math.hypot(s.x, s.y));
+          const a = Math.atan2(s.y, s.x);
+          const v = Math.sqrt(ORB.GM() / r) * (state.activeTool === 'comet' ? 1.24 : 1.0);
+          ORB.launchBody(Math.cos(a) * r, Math.sin(a) * r, -Math.sin(a) * v, Math.cos(a) * v, state.activeTool);
+        } else {
+          ORB.launchBody(s.x, s.y, vx, vy, state.activeTool);
+        }
+        haptic(8);
+      }
+    }
+
+    state.pointer.down = false;
+    state.draggingObj = null;
+  }
+
+  canvas.addEventListener('pointerup', (e) => endPointer(e, false));
+  canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.zoom = clamp(state.zoom * factor, 0.36, 3.0);
+  }, { passive: false });
+
+  function drawSlingshotOverlay() {
+    if (!state.pointer.down || state.draggingObj) return;
+    const tool = state.activeTool;
+    const sc = state.scene;
+    const isDragTool = (sc === 'blackhole' && (tool === 'probe' || tool === 'photon')) ||
+                       (sc === 'orbit' && (tool === 'planet' || tool === 'comet')) ||
+                       (sc === 'binary' && tool === 'star');
+    if (!isDragTool) return;
+
+    const sx = state.pointer.sx, sy = state.pointer.sy;
+    const cx = state.pointer.cx, cy = state.pointer.cy;
+    const wStart = toWorld(sx, sy);
+    const wCurr = toWorld(cx, cy);
+    const vX = (wStart.x - wCurr.x) * 2.15;
+    const vY = (wStart.y - wCurr.y) * 2.15;
+
+    ctx.save();
+    // Live Kepler trajectory preview for Orbit Lab!
+    if (sc === 'orbit' && (tool === 'planet' || tool === 'comet')) {
+      const pts = ORB.predictPath(wStart.x, wStart.y, vX, vY);
+      const center = { x: state.width * 0.5 + state.panX, y: viewCenterY() };
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const px = center.x + p.x * state.zoom;
+        const py = center.y + p.y * state.zoom;
+        idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Slingshot vector arrow
+    const isPhoton = sc === 'blackhole' && tool === 'photon';
+    ctx.strokeStyle = isPhoton ? 'rgba(255, 232, 125, 0.9)' : 'rgba(86, 204, 242, 0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    const tx = isPhoton ? cx : sx + (sx - cx);
+    const ty = isPhoton ? cy : sy + (sy - cy);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     7. UI RENDERING (Tool Dock, Right Inspector Tabs, Oscilloscopes)
+  ════════════════════════════════════════════════════════════════ */
+  function renderToolDock() {
+    const meta = META[state.scene];
+    if (state.mode !== 'interactive') {
+      toolDock.style.display = 'none';
+      dockHint.style.display = 'none';
+      return;
+    }
+    toolDock.style.display = 'flex';
+    dockHint.style.display = 'block';
+    toolDock.innerHTML = '';
+
+    meta.tools.forEach((t, idx) => {
+      if (t.action && idx > 0 && !meta.tools[idx - 1].action) {
+        const sep = document.createElement('div');
+        sep.className = 'tool-sep';
+        toolDock.appendChild(sep);
+      }
+      const btn = document.createElement('button');
+      const isToggleOn = (state.scene === 'pulsar' && t.id === 'binary' && PS.binaryAccretion) ||
+                         (state.scene === 'orbit' && t.id === 'nbody' && ORB.nbody);
+      btn.className = `tool-btn ${t.action ? 'action' : ''} ${(!t.action && (state.activeTool === t.id || isToggleOn)) ? 'active' : ''}`;
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        if (t.action) {
+          if (state.scene === 'blackhole' && t.id === 'flare') BH.triggerFlare();
+          else if (state.scene === 'pulsar' && t.id === 'glitch') PS.triggerGlitch();
+          else if (state.scene === 'binary' && t.id === 'inspiral') GW.triggerInspiral();
+          else if (state.scene === 'binary' && t.id === 'reset') GW.init();
+          else if (state.scene === 'orbit' && t.id === 'clear') { ORB.bodies = []; toast('Orbit lab cleared', 'info'); }
+          else if (state.scene === 'supernova' && t.id === 'detonate') SN.detonate();
+          else if (state.scene === 'supernova' && t.id === 'inspect') switchScene(SN.remnantType);
+          else if (state.scene === 'quasar' && t.id === 'outburst') QN.outburst();
+          renderPanel();
+        } else if (t.toggle) {
+          if (state.scene === 'pulsar' && t.id === 'binary') PS.binaryAccretion = !PS.binaryAccretion;
+          if (state.scene === 'orbit' && t.id === 'nbody') ORB.nbody = !ORB.nbody;
+          renderToolDock();
+          renderPanel();
+        } else {
+          state.activeTool = t.id;
+          renderToolDock();
+        }
+      });
+      toolDock.appendChild(btn);
+    });
+
+    const cur = meta.tools.find(t => t.id === state.activeTool) || meta.tools[0];
+    dockHint.textContent = cur ? cur.hint : '';
+  }
+
+  function addSlider(parent, label, valText, min, max, step, value, onInput) {
+    const row = document.createElement('div');
+    row.className = 'control-row';
+    const lab = document.createElement('div');
+    lab.className = 'control-label';
+    const title = document.createElement('span'); title.textContent = label;
+    const val = document.createElement('span'); val.className = 'control-val'; val.textContent = valText;
+    lab.append(title, val);
+    const input = document.createElement('input');
+    input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = value;
+    input.addEventListener('input', () => {
+      const n = parseFloat(input.value);
+      val.textContent = onInput(n);
+    });
+    row.append(lab, input);
+    parent.appendChild(row);
+    return { val, input };
+  }
+
+  function addToggleGrid(parent, items) {
+    const grid = document.createElement('div');
+    grid.className = 'toggle-grid';
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.className = `toggle-item ${it.get() ? 'on' : ''}`;
+      b.innerHTML = `<span class="toggle-dot"></span><span>${it.label}</span>`;
+      b.addEventListener('click', () => {
+        it.set(!it.get());
+        b.classList.toggle('on', it.get());
+      });
+      grid.appendChild(b);
+    });
+    parent.appendChild(grid);
+  }
+
+  function renderPanel() {
+    const meta = META[state.scene];
+    panelBody.innerHTML = '';
+
+    if (state.tab === 'controls') {
+      const sec = document.createElement('div');
+      sec.className = 'section';
+      sec.innerHTML = `<h3 class="section-title">Parameters</h3>`;
+
+      if (state.scene === 'blackhole') {
+        addSlider(sec, 'Black Hole Mass', `${BH.mass} M☉`, 3, 100, 1, BH.mass, v => { BH.mass = v; return `${fmtSci(BH.getMassMsun(), 1)} M☉`; });
+        addSlider(sec, 'Kerr Spin (a*)', fmtNum(BH.spin, 2), 0, 0.99, 0.01, BH.spin, v => { BH.spin = v; return fmtNum(v, 2); });
+        addSlider(sec, 'Accretion Rate', `${Math.round(BH.accretion * 100)}%`, 0.1, 1.5, 0.05, BH.accretion, v => { BH.accretion = v; return `${Math.round(v * 100)}%`; });
+        addSlider(sec, 'Disk Viewing Tilt', `${Math.round(BH.tilt * 90)}°`, 0.08, 0.68, 0.02, BH.tilt, v => { BH.tilt = v; return `${Math.round(v * 90)}°`; });
+
+        const ovSec = document.createElement('div'); ovSec.className = 'section';
+        ovSec.innerHTML = `<h3 class="section-title">Physics Overlays</h3>`;
+        addToggleGrid(ovSec, [
+          { label: 'Event Horizon', get: () => BH.overlays.rs, set: v => BH.overlays.rs = v },
+          { label: 'Photon Sphere', get: () => BH.overlays.photon, set: v => BH.overlays.photon = v },
+          { label: 'ISCO Ring', get: () => BH.overlays.isco, set: v => BH.overlays.isco = v },
+          { label: 'Doppler Shift', get: () => BH.overlays.doppler, set: v => BH.overlays.doppler = v },
+          { label: 'Spacetime Grid', get: () => BH.overlays.grid, set: v => BH.overlays.grid = v },
+          { label: 'Supermassive', get: () => BH.supermassive, set: v => BH.supermassive = v },
+        ]);
+        panelBody.append(sec, ovSec);
+
+        const actSec = document.createElement('div'); actSec.className = 'section';
+        actSec.innerHTML = `<h3 class="section-title">Quick Experiments</h3>`;
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn primary" id="qaPhoton">Fire Lensing Beam</button><button class="action-btn" id="qaClear">Clear Probes</button>`;
+        actSec.appendChild(row);
+        panelBody.appendChild(actSec);
+        actSec.querySelector('#qaPhoton').onclick = () => BH.spawnPhotonBundle(-280, BH.visualRs() * 1.9, 1, 0);
+        actSec.querySelector('#qaClear').onclick = () => { BH.probes = []; BH.photons = []; };
+
+      } else if (state.scene === 'pulsar') {
+        addSlider(sec, 'Rotation Period (P)', `${fmtNum(PS.period, 3)} s`, 0.002, 2.5, 0.002, PS.period, v => { PS.period = v; return v < 0.05 ? `${fmtNum(v * 1000, 1)} ms` : `${fmtNum(v, 3)} s`; });
+        addSlider(sec, 'Magnetic Field log₁₀(B)', `10^${fmtNum(PS.logB, 1)} G`, 8, 15.2, 0.1, PS.logB, v => { PS.logB = v; return `10^${fmtNum(v, 1)} G`; });
+        addSlider(sec, 'Magnetic Tilt (α)', `${PS.tiltDeg}°`, 0, 88, 1, PS.tiltDeg, v => { PS.tiltDeg = v; return `${Math.round(v)}°`; });
+
+        const ovSec = document.createElement('div'); ovSec.className = 'section';
+        ovSec.innerHTML = `<h3 class="section-title">Magnetosphere</h3>`;
+        addToggleGrid(ovSec, [
+          { label: 'Dipole Fields', get: () => PS.showFields, set: v => PS.showFields = v },
+          { label: 'Radio Beams', get: () => PS.showBeams, set: v => PS.showBeams = v },
+          { label: 'Binary Accrete', get: () => PS.binaryAccretion, set: v => { PS.binaryAccretion = v; renderToolDock(); } },
+        ]);
+        const actSec = document.createElement('div'); actSec.className = 'section';
+        actSec.innerHTML = `<h3 class="section-title">Presets</h3>`;
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn" id="preMs">Millisecond</button><button class="action-btn danger" id="preMag">Magnetar</button>`;
+        actSec.appendChild(row);
+        const glitchBtn = document.createElement('button');
+        glitchBtn.className = 'action-btn primary';
+        glitchBtn.textContent = 'Trigger Starquake Glitch';
+        glitchBtn.onclick = () => PS.triggerGlitch();
+        actSec.appendChild(glitchBtn);
+        panelBody.append(sec, ovSec, actSec);
+        actSec.querySelector('#preMs').onclick = () => { PS.period = 0.004; PS.logB = 8.6; renderPanel(); };
+        actSec.querySelector('#preMag').onclick = () => { PS.period = 2.1; PS.logB = 14.8; renderPanel(); };
+
+      } else if (state.scene === 'binary') {
+        addSlider(sec, 'Primary Mass (m₁)', `${GW.m1} M☉`, 10, 80, 1, GW.m1, v => { GW.m1 = v; completeQuest('gw_ratio', 'Binary mass ratio explored'); return `${v} M☉`; });
+        addSlider(sec, 'Secondary Mass (m₂)', `${GW.m2} M☉`, 5, 80, 1, GW.m2, v => { GW.m2 = v; completeQuest('gw_ratio', 'Binary mass ratio explored'); return `${v} M☉`; });
+        addSlider(sec, 'Separation', `${Math.round(GW.sep * 11)} km`, 28, 220, 2, GW.sep, v => { GW.sep = v; return `${Math.round(v * 11)} km`; });
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn primary" id="gwGo">Trigger Inspiral</button><button class="action-btn" id="gwRst">Reset Binary</button>`;
+        sec.appendChild(row);
+        panelBody.appendChild(sec);
+        sec.querySelector('#gwGo').onclick = () => GW.triggerInspiral();
+        sec.querySelector('#gwRst').onclick = () => GW.init();
+
+      } else if (state.scene === 'orbit') {
+        addSlider(sec, 'Host Star Mass', `${fmtNum(ORB.starMass, 2)} M☉`, 0.3, 2.6, 0.05, ORB.starMass, v => { ORB.starMass = v; return `${fmtNum(v, 2)} M☉`; });
+        const ovSec = document.createElement('div'); ovSec.className = 'section';
+        ovSec.innerHTML = `<h3 class="section-title">Visual Guides</h3>`;
+        addToggleGrid(ovSec, [
+          { label: 'Gravity Well', get: () => ORB.showGrid, set: v => ORB.showGrid = v },
+          { label: 'Habitable Zone', get: () => ORB.showHZ, set: v => ORB.showHZ = v },
+          { label: 'Force Vectors', get: () => ORB.showVectors, set: v => ORB.showVectors = v },
+          { label: 'N-Body Tugs', get: () => ORB.nbody, set: v => { ORB.nbody = v; renderToolDock(); } },
+        ]);
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn" id="oReset">Reset System</button><button class="action-btn danger" id="oClear">Clear Bodies</button>`;
+        ovSec.appendChild(row);
+        panelBody.append(sec, ovSec);
+        ovSec.querySelector('#oReset').onclick = () => ORB.init();
+        ovSec.querySelector('#oClear').onclick = () => { ORB.bodies = []; };
+
+      } else if (state.scene === 'supernova') {
+        addSlider(sec, 'Progenitor Mass', `${Math.round(SN.progMass)} M☉`, 8, 40, 1, SN.progMass, v => {
+          SN.progMass = v;
+          return `${Math.round(v)} M☉ → ${v >= 20 ? 'BH' : 'NS'}`;
+        });
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn primary" id="snGo">Detonate Core</button><button class="action-btn" id="snRst">Rebuild Star</button>`;
+        sec.appendChild(row);
+        const insp = document.createElement('button');
+        insp.className = 'action-btn';
+        insp.textContent = 'Inspect Formed Remnant →';
+        insp.onclick = () => switchScene(SN.remnantType);
+        sec.appendChild(insp);
+        panelBody.appendChild(sec);
+        sec.querySelector('#snGo').onclick = () => SN.detonate();
+        sec.querySelector('#snRst').onclick = () => SN.init();
+
+      } else if (state.scene === 'quasar') {
+        addSlider(sec, 'SMBH Mass log₁₀(M)', `10^${fmtNum(QN.logMass, 1)} M☉`, 6, 10, 0.1, QN.logMass, v => { QN.logMass = v; return `10^${fmtNum(v, 1)} M☉`; });
+        addSlider(sec, 'Eddington Ratio', fmtNum(QN.eddRatio, 2), 0.05, 1.2, 0.02, QN.eddRatio, v => { QN.eddRatio = v; return fmtNum(v, 2); });
+        addSlider(sec, 'Viewing Angle (θ)', `${Math.round(QN.viewAngleDeg)}°`, 5, 86, 1, QN.viewAngleDeg, v => { QN.viewAngleDeg = v; return `${Math.round(v)}°`; });
+        addSlider(sec, 'Intrinsic Jet β (v/c)', fmtNum(QN.beta, 3), 0.4, 0.995, 0.005, QN.beta, v => { QN.beta = v; return `${fmtNum(v, 3)}c`; });
+        const row = document.createElement('div'); row.className = 'action-row';
+        row.innerHTML = `<button class="action-btn primary" id="qnFlare">AGN Outburst</button><button class="action-btn" id="qnBlaz">Blazar View</button>`;
+        sec.appendChild(row);
+        panelBody.appendChild(sec);
+        sec.querySelector('#qnFlare').onclick = () => QN.outburst();
+        sec.querySelector('#qnBlaz').onclick = () => { QN.viewAngleDeg = 12; renderPanel(); };
+      }
+
+      // Live Governing Equation Card at bottom of controls
+      const eqSec = document.createElement('div');
+      eqSec.className = 'section';
+      eqSec.innerHTML = `
+        <h3 class="section-title">Key Equation</h3>
+        <div class="eq-box">
+          <span>${meta.eq.formula}</span>
+          <span class="eq-sub">${meta.eq.note}</span>
+        </div>`;
+      panelBody.appendChild(eqSec);
+
+    } else if (state.tab === 'telemetry') {
+      // Live oscilloscope canvas at top for immediate visibility on mobile!
+      if (state.scene === 'pulsar' || state.scene === 'binary' || state.scene === 'supernova') {
+        const label = state.scene === 'pulsar' ? 'Radio Pulse Profile' : state.scene === 'binary' ? 'LIGO Strain h(t)' : 'Bolometric Light Curve';
+        const oSec = document.createElement('div');
+        oSec.className = 'section';
+        oSec.innerHTML = `
+          <h3 class="section-title">${label}</h3>
+          <div class="osc-wrap">
+            <div class="osc-head"><span>Live Signal</span><span id="oscVal">—</span></div>
+            <canvas id="oscCanvas" width="290" height="92"></canvas>
+          </div>`;
+        panelBody.appendChild(oSec);
+      }
+
+      // Dual clocks specifically for Black Hole Time Dilation!
+      if (state.scene === 'blackhole') {
+        const cSec = document.createElement('div');
+        cSec.className = 'section';
+        cSec.innerHTML = `
+          <h3 class="section-title">Relativistic Clocks</h3>
+          <div class="clock-pair">
+            <div class="clock-box"><div class="clock-label">Earth (Distant)</div><div class="clock-time" id="clkEarth">0.0s</div></div>
+            <div class="clock-box"><div class="clock-label">Closest Probe</div><div class="clock-time" style="color:var(--accent-cyan)" id="clkProbe">0.0s</div></div>
+          </div>`;
+        panelBody.appendChild(cSec);
+      }
+
+      const mSec = document.createElement('div');
+      mSec.className = 'section';
+      mSec.innerHTML = `<h3 class="section-title">Live Readouts</h3><div class="metric-grid" id="metricGrid"></div>`;
+      panelBody.appendChild(mSec);
+
+      updateTelemetryDOM();
+
+    } else if (state.tab === 'learn') {
+      const lSec = document.createElement('div');
+      lSec.className = 'section';
+      lSec.innerHTML = `
+        <h3 class="section-title">Astrophysics Briefing</h3>
+        <p class="learn-prose">${meta.learn}</p>
+        <div class="eq-box" style="margin-top:4px">
+          <span>${meta.eq.formula}</span>
+          <span class="eq-sub">${meta.eq.note}</span>
+        </div>`;
+      panelBody.appendChild(lSec);
+
+      const qSec = document.createElement('div');
+      qSec.className = 'section';
+      const doneCnt = meta.quests.filter(q => state.completedQuests.has(q.id)).length;
+      qSec.innerHTML = `<h3 class="section-title"><span>Interactive Challenges</span><span>${doneCnt}/${meta.quests.length}</span></h3>`;
+      meta.quests.forEach(q => {
+        const done = state.completedQuests.has(q.id);
+        const item = document.createElement('div');
+        item.className = `quest-item ${done ? 'done' : ''}`;
+        item.innerHTML = `<span class="quest-check">${done ? '✓' : ''}</span><span>${q.text}</span>`;
+        qSec.appendChild(item);
+      });
+      panelBody.appendChild(qSec);
+
+      const zSec = document.createElement('div');
+      zSec.className = 'section';
+      zSec.innerHTML = `<h3 class="section-title">Quick Check</h3>`;
+      meta.quiz.forEach((qz, qi) => {
+        const key = `${state.scene}_${qi}`;
+        const picked = state.quizAnswers[key];
+        const box = document.createElement('div');
+        box.className = 'quiz-box';
+        box.innerHTML = `<p class="quiz-q">${qz.q}</p>`;
+        qz.opts.forEach((opt, oi) => {
+          const btn = document.createElement('button');
+          btn.className = 'quiz-opt';
+          if (picked !== undefined) {
+            btn.disabled = true;
+            if (oi === qz.ans) btn.classList.add('correct');
+            else if (oi === picked) btn.classList.add('wrong');
+          }
+          btn.textContent = opt;
+          btn.onclick = () => {
+            state.quizAnswers[key] = oi;
+            if (oi === qz.ans) Sound.ping(740, 0.12, 'triangle', 0.18);
+            else Sound.ping(210, 0.14, 'sawtooth', 0.12);
+            renderPanel();
+          };
+          box.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const exp = document.createElement('p');
+          exp.className = 'quiz-exp';
+          exp.textContent = qz.exp;
+          box.appendChild(exp);
+        }
+        zSec.appendChild(box);
+      });
+      panelBody.appendChild(zSec);
+    }
+  }
+
+  function updateTelemetryDOM() {
+    const sc = SCENES[state.scene];
+    // Top-left compact chips
+    const chips = sc.getChips();
+    hudChips.innerHTML = chips.map(([k, v]) => `<span class="hud-chip">${k} <strong>${v}</strong></span>`).join('');
+
+    if (state.tab !== 'telemetry') return;
+
+    const mg = document.getElementById('metricGrid');
+    if (mg) {
+      mg.innerHTML = sc.getMetrics().map(m =>
+        `<div class="metric"><div class="metric-k">${m.k}</div><div class="metric-v">${m.v} <span class="metric-u">${m.u}</span></div></div>`
+      ).join('');
+    }
+
+    if (state.scene === 'blackhole') {
+      const ce = document.getElementById('clkEarth');
+      const cp = document.getElementById('clkProbe');
+      if (ce) ce.textContent = `${fmtNum(BH.earthClock, 1)}s`;
+      if (cp) cp.textContent = `${fmtNum(BH.probeClock, 1)}s`;
+    }
+
+    const osc = document.getElementById('oscCanvas');
+    if (osc) {
+      const octx = osc.getContext('2d');
+      const w = osc.width, h = osc.height;
+      octx.clearRect(0, 0, w, h);
+
+      // Subtle oscilloscope baseline grid
+      octx.strokeStyle = 'rgba(255,255,255,0.08)';
+      octx.lineWidth = 1;
+      octx.beginPath(); octx.moveTo(0, h / 2); octx.lineTo(w, h / 2); octx.stroke();
+
+      const arr = state.scene === 'pulsar' ? PS.pulseHistory : state.scene === 'binary' ? GW.strainHistory : SN.lightCurve;
+      const color = state.scene === 'pulsar' ? '#56ccf2' : state.scene === 'binary' ? '#fb7185' : '#f5b041';
+      octx.strokeStyle = color;
+      octx.lineWidth = 1.9;
+      octx.beginPath();
+      for (let i = 0; i < arr.length; i++) {
+        const x = (i / (arr.length - 1)) * w;
+        const y = state.scene === 'binary'
+          ? h * 0.5 - arr[i] * h * 0.42
+          : h - 6 - clamp(arr[i], 0, 1.35) * (h - 14) / 1.35;
+        i === 0 ? octx.moveTo(x, y) : octx.lineTo(x, y);
+      }
+      octx.stroke();
+
+      const ov = document.getElementById('oscVal');
+      if (ov) ov.textContent = fmtNum(arr[arr.length - 1], 2);
+    }
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     8. SCENE SWITCHING, CONTROLS & KEYBOARD SHORTCUTS
+  ════════════════════════════════════════════════════════════════ */
+  function defaultZoom() {
+    if (window.innerWidth <= 860) {
+      return clamp(Math.min(state.width / 590, state.height / 540), 0.56, 0.95);
+    }
+    return 1;
+  }
+
+  function switchScene(sceneId) {
+    if (!SCENES[sceneId]) return;
+    state.scene = sceneId;
+    state.panX = 0; state.panY = 0; state.zoom = defaultZoom();
+    const firstTool = META[sceneId].tools.find(t => !t.action && !t.toggle);
+    state.activeTool = firstTool ? firstTool.id : '';
+
+    document.querySelectorAll('.scenario-btn').forEach(b => {
+      const isAct = b.dataset.scene === sceneId;
+      b.classList.toggle('active', isAct);
+      if (isAct && b.parentElement) {
+        if (sceneId === 'blackhole') b.parentElement.scrollLeft = 0;
+        else b.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    });
+    sceneTitle.textContent = META[sceneId].title;
+    sceneSub.textContent = META[sceneId].sub;
+
+    SCENES[sceneId].init();
+    renderToolDock();
+    renderPanel();
+    updateTelemetryDOM();
+  }
+
+  document.querySelectorAll('.scenario-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchScene(btn.dataset.scene));
+  });
+
+  document.querySelectorAll('.panel-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tab = btn.dataset.tab;
+      document.querySelectorAll('.panel-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderPanel();
+    });
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (state.mode === 'explore') {
+        BH.overlays.rs = BH.overlays.photon = BH.overlays.isco = true;
+        state.tab = 'learn';
+        document.querySelectorAll('.panel-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'learn'));
+      } else {
+        state.tab = 'controls';
+        document.querySelectorAll('.panel-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'controls'));
+      }
+      renderToolDock();
+      renderPanel();
+    });
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', () => {
+    const on = Sound.toggle();
+    const btn = document.getElementById('btnAudio');
+    btn.classList.toggle('active', on);
+    document.getElementById('audioIcon').innerHTML = on
+      ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`
+      : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+    toast(on ? 'Physics audio enabled (pulsar pulses & GW chirps)' : 'Physics audio muted', 'info');
+  });
+
+  document.getElementById('btnPanel').addEventListener('click', () => {
+    const collapsed = appRoot.classList.toggle('panel-collapsed');
+    document.getElementById('btnPanel').classList.toggle('active', !collapsed);
+    haptic(6);
+    setTimeout(resizeCanvas, 230);
+    resizeCanvas();
+  });
+
+  // Mobile bottom sheet handle: tap or swipe down to dismiss
+  const sheetHandle = document.getElementById('sheetHandle');
+  if (sheetHandle) {
+    let shStartY = null;
+    sheetHandle.addEventListener('pointerdown', (e) => {
+      shStartY = e.clientY;
+      try { sheetHandle.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    sheetHandle.addEventListener('pointerup', (e) => {
+      if (shStartY === null) return;
+      const dy = e.clientY - shStartY;
+      shStartY = null;
+      if (dy > 28 || Math.abs(dy) < 10) {
+        appRoot.classList.add('panel-collapsed');
+        document.getElementById('btnPanel').classList.remove('active');
+        haptic(6);
+      }
+    });
+    sheetHandle.addEventListener('pointercancel', () => { shStartY = null; });
+    sheetHandle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        appRoot.classList.add('panel-collapsed');
+        document.getElementById('btnPanel').classList.remove('active');
+      }
+    });
+  }
+
+  document.getElementById('btnPause').addEventListener('click', () => {
+    state.paused = !state.paused;
+    document.getElementById('btnPause').classList.toggle('active', state.paused);
+    document.getElementById('btnPause').textContent = state.paused ? '▶' : 'II';
+  });
+
+  document.querySelectorAll('.speed-btn[data-speed]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.speed = parseFloat(btn.dataset.speed);
+      state.paused = false;
+      document.getElementById('btnPause').classList.remove('active');
+      document.getElementById('btnPause').textContent = 'II';
+      document.querySelectorAll('.speed-btn[data-speed]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    SCENES[state.scene].init();
+    haptic(10);
+    toast(`${META[state.scene].title} reset`, 'info');
+  });
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => state.zoom = clamp(state.zoom * 1.2, 0.36, 3.0));
+  document.getElementById('btnZoomOut').addEventListener('click', () => state.zoom = clamp(state.zoom * 0.83, 0.36, 3.0));
+  document.getElementById('btnZoomReset').addEventListener('click', () => { state.zoom = defaultZoom(); state.panX = 0; state.panY = 0; haptic(6); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); document.getElementById('btnPause').click(); }
+    else if (e.key === 'r' || e.key === 'R') document.getElementById('btnReset').click();
+    else if (e.key === 'm' || e.key === 'M') document.getElementById('btnAudio').click();
+    else if (e.key === '1') switchScene('blackhole');
+    else if (e.key === '2') switchScene('pulsar');
+    else if (e.key === '3') switchScene('binary');
+    else if (e.key === '4') switchScene('orbit');
+    else if (e.key === '5') switchScene('supernova');
+    else if (e.key === '6') switchScene('quasar');
+  });
+
+  /* ════════════════════════════════════════════════════════════════
+     9. RESIZE & MAIN ANIMATION LOOP
+  ════════════════════════════════════════════════════════════════ */
+  function resizeCanvas() {
+    const rect = viewport.getBoundingClientRect();
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.width = Math.max(100, Math.round(rect.width));
+    state.height = Math.max(100, Math.round(rect.height));
+    canvas.width = state.width * state.dpr;
+    canvas.height = state.height * state.dpr;
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => { resizeCanvas(); state.zoom = defaultZoom(); state.panX = 0; state.panY = 0; }, 160);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    try { new ResizeObserver(resizeCanvas).observe(viewport); } catch (_) {}
+  }
+
+  // Collapse inspector automatically on small mobile screens for spacious canvas first
+  if (window.innerWidth <= 860) {
+    appRoot.classList.add('panel-collapsed');
+    document.getElementById('btnPanel').classList.remove('active');
+  }
+
+  resizeCanvas();
+  switchScene('blackhole');
+  // Re-sync layout after mobile WebView opening animations finish
+  [60, 220, 520, 1000].forEach(ms => setTimeout(() => {
+    resizeCanvas();
+    if (window.innerWidth <= 860 && state.panX === 0 && state.panY === 0) {
+      state.zoom = defaultZoom();
+    }
+  }, ms));
+
+  let lastTs = performance.now();
+  let uiAccum = 0;
+
+  function frame(ts) {
+    try {
+      const rawDt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+      const dt = state.paused ? 0 : rawDt * state.speed;
+      state.time += dt;
+
+      const sc = SCENES[state.scene];
+      if (dt > 0) sc.step(dt);
+
+      state.sheetOffsetY = lerp(state.sheetOffsetY, targetSheetOffsetY(), clamp(rawDt * 11, 0, 1));
+      const cx = state.width * 0.5 + state.panX;
+      const cy = viewCenterY();
+      sc.draw(cx, cy, state.zoom);
+      drawSlingshotOverlay();
+
+      uiAccum += rawDt;
+      if (uiAccum >= 0.08) {
+        uiAccum = 0;
+        updateTelemetryDOM();
+      }
+    } catch (err) {
+      console.error('Cosmos Lab frame error:', err);
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
